@@ -1,0 +1,22 @@
+[project]
+name = "dijital-hafiza-dedektifi"
+version = "0.1.0"
+description = "Ekran goruntuleri, notlar ve web baglantilari icin %100 yerel anlamsal arama prototipi."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "slow: yavas calisan (model veya OCR yukleyen) testler",
+]
