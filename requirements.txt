@@ -1,0 +1,11 @@
+# Torch önce CPU tekerleğiyle kurulur (bkz. docs/TECH-STACK.md)
+streamlit==1.68.0
+easyocr==1.7.2
+pytesseract==0.3.13
+sentence-transformers==6.3.0
+torch==2.15.0
+numpy==2.5.5
+scikit-learn==1.10.0
+pillow==13.0.0
+requests==2.34.2
+beautifulsoup4==4.15.0

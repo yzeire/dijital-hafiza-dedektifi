@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main, "faz/**"]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Sistem paketleri
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-tur tesseract-ocr-eng
+      - name: Bağımlılıklar (CPU torch)
+        run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Test
+        run: pytest -q --cov=app --cov-report=term-missing -m "not slow"
+      - name: Güvenlik (bandit)
+        run: bandit -r app -ll
+      - name: Bağımlılık taraması
+        run: pip-audit -r requirements.txt

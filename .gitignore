@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+data/
+*.db
+*.db-wal
+*.db-shm
+models_cache/
+.cache/
+.DS_Store
+exports/
+# Yalnızca sentetik test verisi izinli:
+!tests/fixtures/

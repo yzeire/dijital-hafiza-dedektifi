@@ -1,0 +1,35 @@
+---
+description: İlke 3 — Kullanıcı Deneyimi (UX): akışlar, durumlar, mikro-metin, erişilebilirlik
+globs: app/**/*.py
+alwaysApply: false
+---
+
+# İlke 3 — Kullanıcı Deneyimi (UX)
+
+## Akış ilkeleri
+- Ana görev "hatırladığım şeyi bul". Açılışta arama çubuğu odakta; örnek sorgu çipleri ("geçen ay arkadaşımın önerdiği kafe").
+- Kayıt ekleme ≤ 3 tıkta: sekme seç → yükle/yaz → Kaydet. Etiket ve not isteğe bağlıdır.
+- Arama `st.form` içinde: Enter ile gönderilir. Filtreler anında daraltır; etkin filtreler görünür ve tek tıkla temizlenir.
+- OCR metni **kaydetmeden önce** görünür ve düzenlenebilir; güven skoru < %60 ise sarı uyarı: "Bazı yazılar yanlış okunmuş olabilir, kontrol et."
+
+## Her işlemde 4 durum (zorunlu)
+1. **Yükleniyor** — spinner + ne olduğu ("Yazılar okunuyor…"). 2. **Başarı** — kısa, kalıcı olmayan bildirim.
+3. **Hata** — ne oldu + ne yapılabilir (teknik iz değil). 4. **Boş durum** — ne yapılacağını söyleyen ekran + birincil eylem düğmesi.
+
+## Mikro-metin (Türkçe, sade, suçlamayan)
+- "Geçersiz dosya!" yerine "Bu dosya okunamadı. PNG, JPG veya WEBP (en çok 10 MB) yükleyebilirsin."
+- Sonuç yoksa: "Eşleşen kayıt bulunamadı. Daha genel bir ifade dene ya da filtreleri temizle." + filtreleri temizle düğmesi.
+- Düğmeler fiil içerir ("Kaydet", "Dışa aktar", "Kalıcı sil"); "Tamam/Evet" yok.
+
+## Güvenli eylemler
+- Kalıcı silme: kayıt adı veya "SİL" yazdırarak onay; geri alınamayacağı açık yazılır. Toplu silmede etkilenen kayıt sayısı gösterilir.
+- Dışa aktarma sonrası dosya adı ve konum bilgisi gösterilir.
+
+## Erişilebilirlik ve kullanılabilirlik
+- Renk tek başına anlam taşımaz: tür rozetinde ikon + metin (🖼 Görsel / 📝 Not / 🔗 Bağlantı).
+- Tüm giriş alanlarında görünür etiket; görsellerde anlamlı `alt`/başlık. Metin/arka plan kontrastı ≥ 4.5:1.
+- 390 px (telefon genişliği) ve 1280 px'te kullanılabilir; yatay kaydırma yok.
+- Hedef: SUS ≥ 80; yeni kullanıcı yönergesiz ilk kaydı ve ilk aramayı 2 dakikada tamamlar.
+
+## Faz bitirirken kontrol
+[ ] 4 durum var mı? [ ] Metinler Türkçe/sade mi? [ ] Yıkıcı eylem onaylı mı? [ ] Klavye ile kullanılabiliyor mu?
