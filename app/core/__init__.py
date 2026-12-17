@@ -1,0 +1,1 @@
+"""Cekirdek yapilandirma ve sabitler."""
