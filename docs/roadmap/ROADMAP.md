@@ -5,7 +5,7 @@
 ## Durum tablosu
 | # | Faz (dosya) | Gün | Sorumlu | Durum |
 |---|---|---|---|---|
-| 01 | [Depo, GitHub ve Geliştirme Ortamı](faz-01-depo-ortam.md) | Gün 1 | Beyza & Melike | ⬜ Bekliyor |
+| 01 | [Depo, GitHub ve Geliştirme Ortamı](faz-01-depo-ortam.md) | Gün 1 | Beyza & Melike | ✅ Tamam |
 | 02 | [Tasarım Sistemi ve Servis Sözleşmeleri](faz-02-tasarim-sozlesme.md) | Gün 1–2 | Beyza & Melike | ⬜ Bekliyor |
 | 03 | [Veritabanı Şeması ve Migrasyon](faz-03-veritabani.md) | Gün 3–4 | Melike | ⬜ Bekliyor |
 | 04 | [CRUD Katmanı ve Güvenli Dosya Depolama](faz-04-crud-dosya.md) | Gün 5–6 | Melike | ⬜ Bekliyor |
@@ -21,7 +21,7 @@
 | 14 | [UX ve Front-End Tasarım Cilası](faz-14-ux-frontend-cila.md) | Gün 19–20 | Melike (Beyza destek) | ⬜ Bekliyor |
 | 15 | [Değerlendirme, Pilot Test, Dokümantasyon ve v1.0 Teslim](faz-15-degerlendirme-teslim.md) | Gün 19–21 | Beyza & Melike | ⬜ Bekliyor |
 
-**Aktif faz:** Faz 01 · **Son güncelleme:** (faz bitince tarih yaz)
+**Aktif faz:** Faz 02 · **Son güncelleme:** 2026-12-17
 
 ## Kilometre taşları
 - **Gün 2:** Faz 02 sonu — onaylı tasarım sistemi + servis sözleşmeleri (rapor Aşama 0)
