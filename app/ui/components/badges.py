@@ -55,3 +55,15 @@ def ocr_confidence_badge_html(
     else:
         variant = "dhd-badge--danger"
     return f'<span class="dhd-badge {variant}">{safe_engine} • %{pct}</span>'
+
+
+def similarity_pill_html(score: float) -> str:
+    """Benzerlik yuzdesi rozeti icin escape edilmis HTML dondurur."""
+    pct = max(0, min(100, round(score * 100)))
+    if pct >= 75:
+        variant = "dhd-badge--secondary"
+    elif pct >= 45:
+        variant = "dhd-badge--primary"
+    else:
+        variant = "dhd-badge--muted"
+    return f'<span class="dhd-badge {variant}">%{pct} Eşleşme</span>'

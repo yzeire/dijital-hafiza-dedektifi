@@ -30,12 +30,12 @@ search_page = st.Page(
     "pages/search_page.py",
     title="Ara",
     icon=":material/search:",
+    default=True,
 )
 add_page = st.Page(
     "pages/add_page.py",
     title="İçerik Ekle",
     icon=":material/add_circle:",
-    default=True,
 )
 archive_page = st.Page(
     "pages/archive_page.py",

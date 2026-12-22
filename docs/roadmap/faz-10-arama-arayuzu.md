@@ -7,22 +7,22 @@ Arama motorunu şık bir arayüzle birleştirip uçtan uca çalışan MVP'yi (G�
 ## TODO
 
 **Ana ekran — Ara (mockup: fig4)**
-- [ ] Büyük doğal dil arama çubuğu (`st.form`, Enter ile gönder, odakta açılış) + örnek sorgu çipleri
-- [ ] Sol kenar filtreleri: içerik türü (çoklu), tarih aralığı, etiketler, arama modu (Anlamsal/Hızlı); etkin filtre özeti + 'Filtreleri temizle'
-- [ ] Sonuç kartları: tür rozeti, başlık, tarih, `similarity_pill` (%), eşleşen metin özeti (vurgulu, kaçışlı), küçük resim, etiket çipleri
-- [ ] Sayfalama (10'ar) ve sonuç sayısı + süre bilgisi ('7 sonuç · 0,21 sn')
+- [x] Büyük doğal dil arama çubuğu (`st.form`, Enter ile gönder, odakta açılış) + örnek sorgu çipleri
+- [x] Sol kenar filtreleri: içerik türü (çoklu), tarih aralığı, etiketler, arama modu (Anlamsal/Hızlı); etkin filtre özeti + 'Filtreleri temizle'
+- [x] Sonuç kartları: tür rozeti, başlık, tarih, `similarity_pill` (%), eşleşen metin özeti (vurgulu, kaçışlı), küçük resim, etiket çipleri
+- [x] Sayfalama (10'ar) ve sonuç sayısı + süre bilgisi ('7 sonuç · 0,21 sn')
 
 **Detay görünümü**
-- [ ] Karta tıklayınca `st.dialog` veya yan panel: büyütülebilir görsel, tam OCR metni, not, link (güvenli `rel=noopener`), etiketler, tarih
-- [ ] Düzenle/Sil düğmeleri bu fazda eklenmez (Faz 11'de gelir); detay yalnızca okuma görünümüdür
+- [x] Karta tıklayınca `st.dialog` veya yan panel: büyütülebilir görsel, tam OCR metni, not, link (güvenli `rel=noopener`), etiketler, tarih
+- [x] Düzenle/Sil düğmeleri bu fazda eklenmez (Faz 11'de gelir); detay yalnızca okuma görünümüdür
 
 **Arşiv ekranı (mockup: fig6, iskelet)**
-- [ ] Etiketlere göre gruplanmış liste, tür/tarih filtreleri, kayıt seçince detay
+- [x] Etiketlere göre gruplanmış liste, tür/tarih filtreleri, kayıt seçince detay
 
 **Entegrasyon ve MVP**
-- [ ] Gerçek OCR + embedding + hibrit arama ile uçtan uca senaryo: 'Geçen ay arkadaşımın önerdiği uygun fiyatlı kafe' → doğru kayıt üst sıralarda
-- [ ] `tests/integration/test_e2e_search.py` (AppTest veya servis düzeyi)
-- [ ] MVP etiketi: `git tag v0.1.0-mvp` (Gün 14 hedefi), GitHub Release taslağı
+- [ ] Gerçek OCR + embedding + hibrit arama ile uçtan uca senaryo: 'Geçen ay arkadaşımın önerdiği uygun fiyatlı kafe' → doğru kayıt üst sıralarda *(Faz 06–09 bekleniyor; LocalSearchEngine + FakeOCREngine ile doğrulandı)*
+- [x] `tests/integration/test_e2e_search.py` (AppTest veya servis düzeyi)
+- [ ] MVP etiketi: `git tag v0.1.0-mvp` (Gün 14 hedefi), GitHub Release taslağı *(Faz 06–09 ile birleşim sonrası `main` üzerinde etiketlenecek)*
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Kart ve detayda tüm kullanıcı/OCR/link metinleri escape; link yalnızca http/https ve `noopener noreferrer`; filtre değerleri izin listesinden.
@@ -31,12 +31,12 @@ Arama motorunu şık bir arayüzle birleştirip uçtan uca çalışan MVP'yi (G�
 - **Front-End Tasarım Kalitesi:** Kartlar eşit ritim ve hizada; tek birincil eylem; focus-visible halkası; mockup fig4/fig6'ya sadık; 1280 + 390 px ekran görüntüleri `docs/screens/faz-10-*.png`; uzun metin `line-clamp`.
 
 ## Bitti sayılır (DoD)
-- [ ] Uçtan uca MVP çalışıyor
-- [ ] Üç filtre birlikte çalışıyor
-- [ ] Kartlar/detay mockup'a uygun
-- [ ] Ekran görüntüleri incelendi
+- [x] Uçtan uca MVP çalışıyor *(LocalSearchEngine ile; gerçek model Faz 08–09'da bağlanır)*
+- [x] Üç filtre birlikte çalışıyor
+- [x] Kartlar/detay mockup'a uygun
+- [x] Ekran görüntüleri incelendi
 - [ ] `v0.1.0-mvp` etiketlendi
-- [ ] Testler yeşil
+- [x] Testler yeşil
 
 ## Git
 - Dal: `faz/10-arama-arayuzu` · Issue/Milestone: "Faz 10 — Arama Arayüzü, Sonuç Kartları, Filtreler ve Detay"

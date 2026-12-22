@@ -25,7 +25,7 @@ from app.db.repositories import (
     TagRepository,
 )
 from app.services.fakes import FakeEmbedder, FakeOCREngine
-from app.services.storage import delete_item_files, save_image
+from app.services.storage import delete_item_files, safe_path, save_image
 from app.ui.messages import (
     ERR_INVALID_DATE,
     ERR_INVALID_URL,
@@ -290,6 +290,42 @@ class ItemsService:
         """Filtrelere uyan kayit sayisini dondurur."""
         with db_session(self._db_path) as conn:
             return self._items.count(conn, filters=filters)
+
+    def get_ocr_result(self, item_id: int) -> OcrResult | None:
+        """Kayda ait OCR ciktisini dondurur."""
+        with db_session(self._db_path) as conn:
+            return self._ocr.get_by_item_id(conn, item_id)
+
+    def list_tag_counts(self) -> list[tuple[str, int]]:
+        """Tum etiketleri kullanim sayisiyla birlikte dondurur."""
+        with db_session(self._db_path) as conn:
+            return self._tags.list_tag_counts(conn)
+
+    def resolve_thumb_path(self, item: MemoryItem) -> Path | None:
+        """Kaydin kucuk resim yolunu guvenli sekilde cozer."""
+        if not item.file_path:
+            return None
+        name = Path(item.file_path).name
+        if not name:
+            return None
+        try:
+            candidate = safe_path(self._thumbs_dir, name)
+            return candidate if candidate.exists() else None
+        except ValidationError:
+            return None
+
+    def resolve_image_path(self, item: MemoryItem) -> Path | None:
+        """Kaydin tam gorsel yolunu guvenli sekilde cozer."""
+        if not item.file_path:
+            return None
+        name = Path(item.file_path).name
+        if not name:
+            return None
+        try:
+            candidate = safe_path(self._uploads_dir, name)
+            return candidate if candidate.exists() else None
+        except ValidationError:
+            return None
 
     def update_item(
         self,

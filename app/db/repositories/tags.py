@@ -89,6 +89,19 @@ class TagRepository:
             grouped[int(row["item_id"])].append(str(row["name"]))
         return {iid: tuple(names) for iid, names in grouped.items()}
 
+    def list_tag_counts(self, conn: sqlite3.Connection) -> list[tuple[str, int]]:
+        """Tum etiketleri kullanim sayisiyla birlikte dondurur."""
+        rows = conn.execute(
+            """
+            SELECT t.name, COUNT(it.item_id) AS cnt
+            FROM tags AS t
+            JOIN item_tags AS it ON it.tag_id = t.id
+            GROUP BY t.id, t.name
+            ORDER BY cnt DESC, t.name ASC;
+            """
+        ).fetchall()
+        return [(str(r["name"]), int(r["cnt"])) for r in rows]
+
     def list_all_with_counts(
         self,
         conn: sqlite3.Connection,

@@ -1,41 +1,326 @@
-"""Anlamsal Arama sayfasi (Faz 05 kabuk; tam arama Faz 09-10'da eklenecek)."""
+"""Hatirladigin Ipucuyla Ara — Ana arama ekrani, filtreler ve detay gorunumu (Faz 10)."""
 
 from __future__ import annotations
+
+import time
+from datetime import date, timedelta
 
 import streamlit as st
 
 from app.core.container import get_container
-from app.ui.components import empty_state, page_header, result_card
-
-container = get_container()
-
-page_header(
-    "Anlamsal Arama",
-    "Ekran görüntülerini, kısa notları ve web bağlantılarını günlük konuşma diliyle arayın.",
-    badge="Faz 05 Kabuk",
+from app.core.models import ItemType, SearchFilters, SearchHit
+from app.ui.components import (
+    empty_state,
+    page_header,
+    result_card,
+    show_item_detail_dialog,
 )
 
-st.text_input(
-    "Ne arıyorsun?",
-    placeholder="Örn: geçen hafta arkadaşımın önerdiği uygun fiyatlı kafe...",
-    disabled=True,
-    help="Doğal dilde hibrit arama motoru Faz 09–10'da aktifleşecektir.",
+PAGE_SIZE: int = 10
+EXAMPLE_QUERIES: tuple[str, ...] = (
+    "uygun fiyatlı kafe",
+    "vize çalışma notu",
+    "sqlite arama",
 )
+DATE_RANGE_OPTIONS: tuple[str, ...] = (
+    "Tüm Zamanlar",
+    "Son 7 Gün",
+    "Son 30 Gün",
+    "Son 60 Gün",
+    "Özel Aralık",
+)
+ALLOWED_ITEM_TYPES: tuple[ItemType, ...] = ("screenshot", "note", "link")
 
-total = container.items_service.count_items()
-if total == 0:
-    empty_state(
-        "Henüz kayıt yok — ilk ekran görüntünü ekle",
-        "Yerel hafızanda henüz hiç kayıt bulunmuyor. Hemen ilk ekran görüntünü, "
-        "kısa notunu veya web bağlantını ekleyebilirsin.",
+
+def resolve_date_range(
+    preset: str,
+    *,
+    today: date | None = None,
+    custom_from: date | None = None,
+    custom_to: date | None = None,
+) -> tuple[str | None, str | None]:
+    """Secilen tarih araligi seceneginden ISO-8601 baslangic/bitis tarihlerini uretir."""
+    ref = today or date.today()
+    if preset == "Son 7 Gün":
+        return (ref - timedelta(days=7)).isoformat(), ref.isoformat()
+    if preset == "Son 30 Gün":
+        return (ref - timedelta(days=30)).isoformat(), ref.isoformat()
+    if preset == "Son 60 Gün":
+        return (ref - timedelta(days=60)).isoformat(), ref.isoformat()
+    if preset == "Özel Aralık":
+        d_from = custom_from.isoformat() if custom_from else None
+        d_to = custom_to.isoformat() if custom_to else None
+        return d_from, d_to
+    return None, None
+
+
+def build_search_filters(
+    *,
+    selected_types: list[ItemType],
+    date_preset: str,
+    selected_tags: list[str],
+    custom_from: date | None = None,
+    custom_to: date | None = None,
+) -> SearchFilters:
+    """Izin listesi dogrulamali SearchFilters nesnesi olusturur."""
+    safe_types = tuple(t for t in selected_types if t in ALLOWED_ITEM_TYPES)
+    date_from, date_to = resolve_date_range(
+        date_preset,
+        custom_from=custom_from,
+        custom_to=custom_to,
     )
-    pages = st.session_state.get("_nav_pages", {})
-    if "add" in pages and st.button("İçerik Ekle", type="primary"):
-        st.switch_page(pages["add"])
-else:
-    st.info(
-        f"Yerel hafızada şu anda **{total}** kayıt bulunuyor. "
-        "Tam anlamsal arama Faz 09–10 ile açılacaktır; son eklenen kayıtlar aşağıdadır."
+    safe_tags = tuple(t.strip() for t in selected_tags if t.strip())
+    return SearchFilters(
+        date_from=date_from,
+        date_to=date_to,
+        types=safe_types,
+        tags=safe_tags,
     )
-    for item in container.items_service.list_items(limit=5):
-        result_card(item)
+
+
+def paginate_hits(
+    hits: list[SearchHit],
+    page: int,
+    page_size: int = PAGE_SIZE,
+) -> tuple[list[SearchHit], int, int]:
+    """Sonuc listesini sayfalar ve (dilim, gecerli_sayfa, toplam_sayfa) dondurur."""
+    if not hits:
+        return [], 1, 1
+    total_pages = max(1, (len(hits) + page_size - 1) // page_size)
+    current = max(1, min(page, total_pages))
+    start = (current - 1) * page_size
+    return hits[start : start + page_size], current, total_pages
+
+
+def _format_filter_summary(filters: SearchFilters, mode_label: str) -> str:
+    parts: list[str] = []
+    if filters.types and len(filters.types) < 3:
+        labels = {"screenshot": "Ekran Görüntüsü", "note": "Kısa Not", "link": "Web Bağlantısı"}
+        parts.append(", ".join(labels[t] for t in filters.types))
+    else:
+        parts.append("Tüm Türler")
+    if filters.date_from or filters.date_to:
+        parts.append(f"{filters.date_from or '...'} → {filters.date_to or '...'}")
+    if filters.tags:
+        parts.append("Etiket: " + " ".join(filters.tags))
+    parts.append(f"Mod: {mode_label}")
+    return " • ".join(parts)
+
+
+def _render_sidebar_filters() -> tuple[SearchFilters, str]:
+    container = get_container()
+    svc = container.items_service
+
+    with st.sidebar:
+        st.divider()
+        st.markdown("**FİLTRELEME**")
+
+        c_ss = svc.count_items(SearchFilters(types=("screenshot",)))
+        c_note = svc.count_items(SearchFilters(types=("note",)))
+        c_link = svc.count_items(SearchFilters(types=("link",)))
+
+        st.caption("İçerik Türü")
+        f_ss = st.checkbox(f"Ekran Görüntüsü ({c_ss})", value=True, key="flt_ss")
+        f_note = st.checkbox(f"Kısa Not ({c_note})", value=True, key="flt_note")
+        f_link = st.checkbox(f"Web Bağlantısı ({c_link})", value=True, key="flt_link")
+
+        selected_types: list[ItemType] = []
+        if f_ss:
+            selected_types.append("screenshot")
+        if f_note:
+            selected_types.append("note")
+        if f_link:
+            selected_types.append("link")
+
+        date_preset = st.selectbox("Tarih Aralığı", DATE_RANGE_OPTIONS, key="flt_date_preset")
+        custom_from: date | None = None
+        custom_to: date | None = None
+        if date_preset == "Özel Aralık":
+            c1, c2 = st.columns(2)
+            with c1:
+                custom_from = st.date_input("Başlangıç", value=date.today() - timedelta(days=30))
+            with c2:
+                custom_to = st.date_input("Bitiş", value=date.today())
+
+        available_tags = [name for name, _ in svc.list_tag_counts()]
+        selected_tags = st.multiselect(
+            "Etiketler",
+            options=available_tags,
+            placeholder="Etiket seç...",
+            key="flt_tags",
+        )
+
+        search_mode = st.radio(
+            "Arama Modu",
+            ["Anlamsal (Hibrit)", "Hızlı (Kelime)"],
+            key="flt_mode",
+        )
+
+        if st.button("Filtreleri temizle", use_container_width=True, key="btn_clear_filters"):
+            for k in ("flt_ss", "flt_note", "flt_link"):
+                st.session_state[k] = True
+            st.session_state["flt_date_preset"] = "Tüm Zamanlar"
+            st.session_state["flt_tags"] = []
+            st.session_state["search_page_num"] = 1
+            st.rerun()
+
+    filters = build_search_filters(
+        selected_types=selected_types,
+        date_preset=date_preset,
+        selected_tags=selected_tags,
+        custom_from=custom_from,
+        custom_to=custom_to,
+    )
+    return filters, search_mode
+
+
+def render_search_page() -> None:
+    """Ana arama ekranini cizer."""
+    container = get_container()
+    svc = container.items_service
+    filters, search_mode = _render_sidebar_filters()
+
+    page_header(
+        "Hatırladığın İpucuyla Ara",
+        "Dosya adını bilmene gerek yok — ne aradığını günlük cümleyle tarif et.",
+        badge="MVP",
+    )
+
+    if "search_query_active" not in st.session_state:
+        st.session_state["search_query_active"] = ""
+    if "search_page_num" not in st.session_state:
+        st.session_state["search_page_num"] = 1
+
+    with st.form("search_form"):
+        col_q, col_btn = st.columns([5, 1])
+        with col_q:
+            query_input = st.text_input(
+                "Arama sorgusu",
+                value=st.session_state["search_query_active"],
+                placeholder="Örn: Geçen ay arkadaşımın önerdiği uygun fiyatlı kafe...",
+                label_visibility="collapsed",
+            )
+        with col_btn:
+            submitted = st.form_submit_button("Ara", type="primary", use_container_width=True)
+
+    if submitted:
+        st.session_state["search_query_active"] = query_input.strip()
+        st.session_state["search_page_num"] = 1
+
+    # Ornek sorgu cipleri
+    chip_cols = st.columns(len(EXAMPLE_QUERIES) + 1)
+    with chip_cols[0]:
+        st.caption("Örnek sorgular:")
+    for idx, ex in enumerate(EXAMPLE_QUERIES):
+        with chip_cols[idx + 1]:
+            if st.button(ex, key=f"ex_query_{idx}", use_container_width=True):
+                st.session_state["search_query_active"] = ex
+                st.session_state["search_page_num"] = 1
+                st.rerun()
+
+    active_query = st.session_state["search_query_active"]
+    total_items = svc.count_items()
+
+    if total_items == 0:
+        empty_state(
+            "Henüz kayıt yok — ilk ekran görüntünü ekle",
+            "Yerel hafızanda henüz hiç kayıt bulunmuyor. İlk kaydını ekleyerek "
+            "anlamsal aramayı deneyebilirsin.",
+        )
+        pages = st.session_state.get("_nav_pages", {})
+        if "add" in pages and st.button("İçerik Ekle", type="primary"):
+            st.switch_page(pages["add"])
+        return
+
+    if not active_query:
+        st.caption(
+            f"Yerel hafızada **{total_items}** kayıt var. "
+            "Yukarıya bir ipucu yazıp **Ara** düğmesine basabilir "
+            "veya örnek sorgulardan birini seçebilirsin."
+        )
+        recent = svc.list_items(filters=filters if filters.types else None, limit=5)
+        for item in recent:
+            result_card(item)
+        return
+
+    if not filters.types:
+        empty_state(
+            "Hiç içerik türü seçili değil",
+            "Sol menüden en az bir içerik türü (Ekran Görüntüsü, "
+            "Kısa Not veya Web Bağlantısı) seçin.",
+            icon="🎛️",
+        )
+        return
+
+    t0 = time.perf_counter()
+    with st.spinner("Yerel hafızada aranıyor..."):
+        hits = container.search_engine.search(active_query, filters=filters, k=100)
+    elapsed = time.perf_counter() - t0
+
+    summary = _format_filter_summary(filters, search_mode)
+    st.caption(f"**{len(hits)} sonuç** · {elapsed:.2f} sn • {summary}")
+
+    if not hits:
+        empty_state(
+            "Eşleşen kayıt bulunamadı…",
+            "Daha genel bir ifade deneyebilir veya sol menüdeki filtreleri temizleyebilirsin.",
+            icon="🕵️",
+        )
+        return
+
+    page_hits, current_page, total_pages = paginate_hits(
+        hits,
+        st.session_state["search_page_num"],
+        PAGE_SIZE,
+    )
+
+    for hit in page_hits:
+        item = hit.item
+        thumb_path = svc.resolve_thumb_path(item)
+        ocr_res = svc.get_ocr_result(item.id) if item.id is not None else None
+
+        if thumb_path is not None:
+            col_thumb, col_card = st.columns([0.22, 0.78], gap="medium")
+            with col_thumb:
+                st.image(str(thumb_path), width="stretch")
+            with col_card:
+                result_card(
+                    item,
+                    snippet=hit.snippet,
+                    query=active_query,
+                    score=hit.score,
+                    ocr_confidence=ocr_res.confidence if ocr_res else None,
+                    ocr_engine=ocr_res.engine if ocr_res else "fake",
+                )
+        else:
+            result_card(
+                item,
+                snippet=hit.snippet,
+                query=active_query,
+                score=hit.score,
+            )
+
+        if st.button("Kaydı Aç →", key=f"open_hit_{item.id}"):
+            img_path = svc.resolve_image_path(item)
+            show_item_detail_dialog(item, ocr_result=ocr_res, image_path=img_path)
+
+    if total_pages > 1:
+        c_prev, c_info, c_next = st.columns([1, 2, 1])
+        with c_prev:
+            if st.button("← Önceki", disabled=current_page <= 1):
+                st.session_state["search_page_num"] = current_page - 1
+                st.rerun()
+        with c_info:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:6px;'>"
+                f"Sayfa {current_page} / {total_pages}</div>",
+                unsafe_allow_html=True,
+            )
+        with c_next:
+            if st.button("Sonraki →", disabled=current_page >= total_pages):
+                st.session_state["search_page_num"] = current_page + 1
+                st.rerun()
+
+
+if st.runtime.exists():
+    render_search_page()

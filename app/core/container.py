@@ -9,10 +9,11 @@ from pathlib import Path
 import streamlit as st
 
 from app.core.config import DB_PATH, THUMBS_DIR, UPLOADS_DIR
-from app.core.contracts import IEmbedder, IOCREngine
+from app.core.contracts import IEmbedder, IOCREngine, ISearchEngine
 from app.db.migrate import run_migrations
 from app.services.fakes import FakeEmbedder, FakeOCREngine
 from app.services.items_service import ItemsService
+from app.services.search_fallback import LocalSearchEngine
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class ServiceContainer:
     items_service: ItemsService
     ocr_engine: IOCREngine
     embedder: IEmbedder
+    search_engine: ISearchEngine
     mode: str = "fake"
 
 
@@ -34,18 +36,17 @@ def build_container(
 ) -> ServiceContainer:
     """Veritabani migrasyonlarini calistirir ve servis konteynerini kurar.
 
-    Faz 05 kapsaminda varsayilan olarak sahte OCR ve sahte embedder kullanilir;
-    Faz 06 ve Faz 08 ile gercek motorlar eklendiginde DHD_USE_REAL_MODELS=1 ile
-    aktif hale getirilecektir.
+    Faz 06-09 oncesinde varsayilan olarak sahte OCR, sahte embedder ve yerel
+    FTS5/terim tabanli arama motoru kullanilir.
     """
     run_migrations(db_path)
 
     if use_real is None:
         use_real = os.getenv("DHD_USE_REAL_MODELS", "0") == "1"
 
-    # Faz 06/08 oncesinde gercek motorlar henuz mevcut degil; guvenli geri donus
     ocr_engine: IOCREngine = FakeOCREngine()
     embedder: IEmbedder = FakeEmbedder()
+    search_engine: ISearchEngine = LocalSearchEngine(db_path=db_path)
     mode = "fake" if not use_real else "fake-fallback"
 
     items_service = ItemsService(
@@ -59,6 +60,7 @@ def build_container(
         items_service=items_service,
         ocr_engine=ocr_engine,
         embedder=embedder,
+        search_engine=search_engine,
         mode=mode,
     )
 

@@ -398,4 +398,5 @@ def render_add_page() -> None:
         _render_link_tab()
 
 
-render_add_page()
+if st.runtime.exists():
+    render_add_page()

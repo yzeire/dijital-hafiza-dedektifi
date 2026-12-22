@@ -330,3 +330,33 @@ a:focus-visible {
   font-size: var(--font-xs);
   color: var(--color-text-muted);
 }
+
+.dhd-card--screenshot {
+  border-left: 4px solid var(--color-primary);
+}
+
+.dhd-card--note {
+  border-left: 4px solid var(--color-secondary);
+}
+
+.dhd-card--link {
+  border-left: 4px solid var(--color-accent);
+}
+
+.dhd-mark {
+  background-color: #FDE68A;
+  color: var(--color-text);
+  padding: 0 3px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.dhd-detail-box {
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  white-space: pre-wrap;
+}
