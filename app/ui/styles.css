@@ -5,6 +5,7 @@
 :root {
   --color-primary: #2D2A5E;
   --color-accent: #D96B27;
+  --color-accent-strong: #B54F12;
   --color-secondary: #1D7A5F;
   --color-bg: #F6F5FB;
   --color-surface: #FFFFFF;
@@ -14,6 +15,11 @@
   --color-border: #E3E1F0;
   --color-warning: #B7791F;
   --color-danger: #C0392B;
+  --color-privacy-bg: #FDF4EC;
+  --color-privacy-border: #F2D3B8;
+  --color-mark-bg: #FDE68A;
+  --color-danger-bg: #FEF2F2;
+  --color-danger-border: #FECACA;
 
   --font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-xs: 12px;
@@ -46,6 +52,17 @@ body,
   background-color: var(--color-bg);
   color: var(--color-text);
   line-height: 1.5;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    transform: none !important;
+  }
 }
 
 /* Sayfa genisligi ve ic bosluk ayari (4/8 px izgarasi) */
@@ -100,12 +117,19 @@ a:focus-visible {
   outline-offset: 2px !important;
 }
 
-/* Birincil dugme (kehribar) */
+/* Dokunma alani (>= 44 px) ve birincil dugme (WCAG AA >= 4.5:1) */
+.stButton > button,
+.stFormSubmitButton > button,
+.stDownloadButton > button {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+}
+
 .stButton > button[kind="primary"],
 .stFormSubmitButton > button[kind="primary"] {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-strong);
   color: var(--color-surface);
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--color-accent-strong);
   border-radius: var(--radius-control);
   font-weight: 600;
   transition: opacity 0.15s ease, transform 0.15s ease;
@@ -206,7 +230,7 @@ a:focus-visible {
 }
 
 .dhd-badge--accent {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-strong);
   color: var(--color-surface);
 }
 
@@ -268,8 +292,8 @@ a:focus-visible {
 }
 
 .dhd-privacy-compact {
-  background-color: #FDF4EC;
-  border: 1px solid #F2D3B8;
+  background-color: var(--color-privacy-bg);
+  border: 1px solid var(--color-privacy-border);
   border-radius: var(--radius-control);
   padding: var(--space-3);
   font-size: var(--font-xs);
@@ -344,7 +368,7 @@ a:focus-visible {
 }
 
 .dhd-mark {
-  background-color: #FDE68A;
+  background-color: var(--color-mark-bg);
   color: var(--color-text);
   padding: 0 3px;
   border-radius: 3px;
@@ -371,10 +395,30 @@ a:focus-visible {
 }
 
 .dhd-danger-zone {
-  background-color: #FEF2F2;
-  border: 1px solid #FECACA;
+  background-color: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
   border-left: 4px solid var(--color-danger);
   border-radius: var(--radius-card);
   padding: var(--space-4);
   margin-top: var(--space-4);
+}
+
+.dhd-onboarding-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+@media (max-width: 640px) {
+  .dhd-onboarding-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dhd-onboarding-step {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
 }

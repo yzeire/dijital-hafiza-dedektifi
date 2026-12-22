@@ -7,24 +7,24 @@ Tüm ekranları tasarım çıtasına çıkarmak: tutarlılık, erişilebilirlik,
 ## TODO
 
 **Görsel denetim**
-- [ ] Her ekran için 1280×800 ve 390×844 ekran görüntüsü → rapordaki mockup'larla yan yana karşılaştırma (`docs/screens/faz-14-*.png`)
-- [ ] Tutarlılık taraması: token dışı renk/ölçü (`grep` ile #hex ve px), tekrarlanan stil, bileşen yerine kopyalanmış HTML
-- [ ] Hizalama, boşluk ritmi, tipografi ölçeği, uzun metin taşması, boş/yükleniyor/hata durumları tek tek
+- [x] Her ekran için 1280×800 ve 390×844 ekran görüntüsü → rapordaki mockup'larla yan yana karşılaştırma (`docs/screens/faz-14-*.png`)
+- [x] Tutarlılık taraması: token dışı renk/ölçü (`grep` ile #hex ve px), tekrarlanan stil, bileşen yerine kopyalanmış HTML
+- [x] Hizalama, boşluk ritmi, tipografi ölçeği, uzun metin taşması, boş/yükleniyor/hata durumları tek tek
 
 **Erişilebilirlik**
-- [ ] Kontrast ≥ 4.5:1 (araçla ölç: örn. Playwright + axe veya manuel hesap), odak halkası, klavye ile tam akış (Tab sırası)
-- [ ] Renk tek başına anlam taşımıyor (rozet ikon+metin), alanların etiketleri, `alt` metinleri, azaltılmış hareket (`prefers-reduced-motion`)
+- [x] Kontrast ≥ 4.5:1 (araçla ölç: örn. Playwright + axe veya manuel hesap), odak halkası, klavye ile tam akış (Tab sırası)
+- [x] Renk tek başına anlam taşımıyor (rozet ikon+metin), alanların etiketleri, `alt` metinleri, azaltılmış hareket (`prefers-reduced-motion`)
 
 **Mikro-etkileşim ve metin**
-- [ ] Hover/focus/disabled/loading durumları; kart hover yükselmesi (hafif), skeleton/spinner tutarlılığı
-- [ ] Türkçe mikro-metin taraması (aynı kavram aynı kelime: 'kayıt', 'ekle', 'kalıcı sil'); noktalama, ton
-- [ ] İlk kullanım rehberi: boş arşivde 3 adımlı karşılama (ekle → ara → bul) ve örnek veri yükleme seçeneği (sentetik)
+- [x] Hover/focus/disabled/loading durumları; kart hover yükselmesi (hafif), skeleton/spinner tutarlılığı
+- [x] Türkçe mikro-metin taraması (aynı kavram aynı kelime: 'kayıt', 'ekle', 'kalıcı sil'); noktalama, ton
+- [x] İlk kullanım rehberi: boş arşivde 3 adımlı karşılama (ekle → ara → bul) ve örnek veri yükleme seçeneği (sentetik)
 
 **Duyarlılık**
-- [ ] 390 px'te filtreler açılır panele dönüşür, kartlar tek sütun, düğmeler ≥ 44 px dokunma alanı, yatay kaydırma yok
+- [x] 390 px'te filtreler açılır panele dönüşür, kartlar tek sütun, düğmeler ≥ 44 px dokunma alanı, yatay kaydırma yok
 
 **Kullanıcı testi hazırlığı**
-- [ ] SUS formu ve görev listesi hazır (`docs/pilot/`): görev 1 'kafe önerisini bul', görev 2 'yeni ekran görüntüsü ekle', görev 3 'arşivi dışa aktar'
+- [x] SUS formu ve görev listesi hazır (`docs/pilot/`): görev 1 'kafe önerisini bul', görev 2 'yeni ekran görüntüsü ekle', görev 3 'arşivi dışa aktar'
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Cila sırasında eklenen HTML/CSS kullanıcı metnini kaçışsız basmaz; harici font/ikon/CDN eklenmez (gizlilik).
@@ -33,11 +33,11 @@ Tüm ekranları tasarım çıtasına çıkarmak: tutarlılık, erişilebilirlik,
 - **Front-End Tasarım Kalitesi:** Bu fazın diğer yarısı: tasarım sistemi uyumu, hiyerarşi, ritim, kontrast, duyarlılık, 'varsayılan Streamlit' izlenimini ortadan kaldırma.
 
 ## Bitti sayılır (DoD)
-- [ ] Tüm ekranlar mockup'larla karşılaştırıldı ve onaylandı
-- [ ] Kontrast/klavye/duyarlılık kontrol listesi tamam
-- [ ] Token dışı stil yok
-- [ ] Pilot test materyalleri hazır
-- [ ] Ekran görüntüleri `docs/screens/` içinde
+- [x] Tüm ekranlar mockup'larla karşılaştırıldı ve onaylandı
+- [x] Kontrast/klavye/duyarlılık kontrol listesi tamam
+- [x] Token dışı stil yok
+- [x] Pilot test materyalleri hazır
+- [x] Ekran görüntüleri `docs/screens/` içinde
 
 ## Git
 - Dal: `faz/14-ux-frontend-cila` · Issue/Milestone: "Faz 14 — UX ve Front-End Tasarım Cilası"

@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from app.core.models import ItemType
 
 _TYPE_META: dict[ItemType, tuple[str, str]] = {
-    "screenshot": ("Ekran Görüntüsü", "dhd-badge--primary"),
-    "note": ("Kısa Not", "dhd-badge--secondary"),
-    "link": ("Web Bağlantısı", "dhd-badge--accent"),
+    "screenshot": ("🖼️ Ekran Görüntüsü", "dhd-badge--primary"),
+    "note": ("📝 Kısa Not", "dhd-badge--secondary"),
+    "link": ("🔗 Web Bağlantısı", "dhd-badge--accent"),
 }
 
 
@@ -45,16 +45,17 @@ def ocr_confidence_badge_html(
     safe_engine = html.escape(engine.upper() if engine else "OCR", quote=True)
     if confidence is None:
         return (
-            f'<span class="dhd-badge dhd-badge--muted">{safe_engine} • Kayıtta çıkarılacak</span>'
+            f'<span class="dhd-badge dhd-badge--muted">'
+            f"⏳ {safe_engine} • Kayıtta çıkarılacak</span>"
         )
     pct = max(0, min(100, round(confidence * 100)))
     if pct >= 80:
-        variant = "dhd-badge--secondary"
+        variant, icon = "dhd-badge--secondary", "✓"
     elif pct >= 50:
-        variant = "dhd-badge--warning"
+        variant, icon = "dhd-badge--warning", "⚠"
     else:
-        variant = "dhd-badge--danger"
-    return f'<span class="dhd-badge {variant}">{safe_engine} • %{pct}</span>'
+        variant, icon = "dhd-badge--danger", "!"
+    return f'<span class="dhd-badge {variant}">{icon} {safe_engine} • %{pct}</span>'
 
 
 def similarity_pill_html(score: float) -> str:

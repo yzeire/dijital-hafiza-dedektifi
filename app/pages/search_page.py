@@ -224,12 +224,63 @@ def render_search_page() -> None:
     if total_items == 0:
         empty_state(
             "Henüz kayıt yok — ilk ekran görüntünü ekle",
-            "Yerel hafızanda henüz hiç kayıt bulunmuyor. İlk kaydını ekleyerek "
-            "anlamsal aramayı deneyebilirsin.",
+            "Yerel hafızanda henüz hiç kayıt bulunmuyor. Aşağıdaki 3 adımla "
+            "hemen başlayabilir veya örnek verilerle aramayı deneyebilirsin.",
         )
+        st.markdown(
+            """
+            <div class="dhd-onboarding-grid">
+                <div class="dhd-onboarding-step">
+                    <strong>1. Ekle</strong><br/>
+                    <span style="font-size:13px; color:var(--color-text-muted);">
+                        Ekran görüntüsü, kısa not veya web bağlantısını seçip kaydet.
+                    </span>
+                </div>
+                <div class="dhd-onboarding-step">
+                    <strong>2. Ara</strong><br/>
+                    <span style="font-size:13px; color:var(--color-text-muted);">
+                        Dosya adını değil, aklında kalan günlük ipucunu yaz.
+                    </span>
+                </div>
+                <div class="dhd-onboarding-step">
+                    <strong>3. Bul</strong><br/>
+                    <span style="font-size:13px; color:var(--color-text-muted);">
+                        Tür, tarih ve etiketlerle filtrele; detayı tek tıkla aç.
+                    </span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        c_add, c_demo, _ = st.columns([1.2, 1.4, 2])
         pages = st.session_state.get("_nav_pages", {})
-        if "add" in pages and st.button("İçerik Ekle", type="primary"):
-            st.switch_page(pages["add"])
+        with c_add:
+            if "add" in pages and st.button(
+                "İçerik Ekle", type="primary", use_container_width=True
+            ):
+                st.switch_page(pages["add"])
+        with c_demo:
+            if st.button("Örnek Veri Yükle (Demo)", use_container_width=True):
+                with st.spinner("Örnek kayıtlar yerel hafızaya ekleniyor..."):
+                    svc.add_note(
+                        "Selin'in önerdiği Moda kafesi",
+                        "Moda Kahve Atölyesi • Öğrencilere filtre kahve 65 TL, "
+                        "uygun fiyatlı ve sakin çalışma masaları var.",
+                        user_note="Arkadaş önerisi, vize haftası gidilebilir.",
+                        tags=["kafe", "öneri"],
+                    )
+                    svc.add_note(
+                        "Vize çalışma notu — Lineer Cebir",
+                        "Simetrik matrislerin özvektörleri birbirine diktir.",
+                        tags=["ders", "not"],
+                    )
+                    svc.add_link(
+                        "SQLite FTS5 resmi dokümantasyonu",
+                        "https://www.sqlite.org/fts5.html",
+                        content_text="Tam metin arama ve BM25 sıralama referansı.",
+                        tags=["sqlite", "arama"],
+                    )
+                st.rerun()
         return
 
     if not active_query:
