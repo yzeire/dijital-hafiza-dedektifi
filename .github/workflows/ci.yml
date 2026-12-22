@@ -28,4 +28,5 @@ jobs:
       - name: Güvenlik (bandit)
         run: bandit -r app -ll
       - name: Bağımlılık taraması
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940 icin pillow'da henuz duzeltme surumu (Fix Versions) yayinlanmadi
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
