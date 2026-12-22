@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 01 | [Depo, GitHub ve Geliştirme Ortamı](docs/roadmap/faz-01-depo-ortam.md) | Gün 1 | Beyza | ✅ Tamam |
 | 02 | [Tasarım Sistemi ve Servis Sözleşmeleri](docs/roadmap/faz-02-tasarim-sozlesme.md) | Gün 1–2 | Melike | ✅ Tamam |
-| 03 | [Veritabanı Şeması ve Migrasyon](docs/roadmap/faz-03-veritabani.md) | Gün 3–4 | Melike | ⬜ Bekliyor |
+| 03 | [Veritabanı Şeması ve Migrasyon](docs/roadmap/faz-03-veritabani.md) | Gün 3–4 | Melike | ✅ Tamam |
 | 04 | [CRUD Katmanı ve Güvenli Dosya Depolama](docs/roadmap/faz-04-crud-dosya.md) | Gün 5–6 | Melike | ⬜ Bekliyor |
 | 05 | [Streamlit İskeleti, Tema ve İçerik Ekleme Ekranı](docs/roadmap/faz-05-arayuz-iskelet.md) | Gün 5–8 | Melike | ⬜ Bekliyor |
 | 06 | [OCR Hattı: Ön İşleme ve IOCREngine](docs/roadmap/faz-06-ocr-hatti.md) | Gün 3–8 | Beyza | ⬜ Bekliyor |
@@ -20,7 +20,7 @@
 | 14 | [UX ve Front-End Tasarım Cilası](docs/roadmap/faz-14-ux-frontend-cila.md) | Gün 19–20 | Melike | ⬜ Bekliyor |
 | 15 | [Değerlendirme, Pilot Test, Dokümantasyon ve v1.0 Teslim](docs/roadmap/faz-15-degerlendirme-teslim.md) | Gün 19–21 | Beyza | ⬜ Bekliyor |
 
-**Aktif faz:** Faz 03 · **Son güncelleme:** 2026-12-22
+**Aktif faz:** Faz 04 · **Son güncelleme:** 2026-12-22
 
 ## Kilometre taşları
 - **Gün 2:** Faz 02 sonu — onaylı tasarım sistemi + servis sözleşmeleri (rapor Aşama 0)

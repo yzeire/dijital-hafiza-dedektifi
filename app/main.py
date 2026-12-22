@@ -12,7 +12,17 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.core.config import APP_TITLE  # noqa: E402
+from app.db.migrate import run_migrations  # noqa: E402
 from app.ui.theme import inject_styles  # noqa: E402
+
+
+@st.cache_resource
+def _init_database() -> int:
+    """Uygulama acilisinda veritabani migrasyonlarini tek sefer calistirir."""
+    return run_migrations()
+
+
+_init_database()
 
 st.set_page_config(
     page_title=APP_TITLE,
