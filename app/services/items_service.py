@@ -397,3 +397,49 @@ class ItemsService:
             thumbs_dir=self._thumbs_dir,
         )
         return True
+
+    def delete_all_items(self) -> int:
+        """Tum kayitlari, FTS/vektor indekslerini ve gorsel dosyalarini kalici siler."""
+        with db_session(self._db_path) as conn:
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM memory_items;").fetchone()
+            total = int(row["cnt"]) if row is not None else 0
+            file_rows = conn.execute(
+                "SELECT file_path FROM memory_items WHERE file_path IS NOT NULL;"
+            ).fetchall()
+            conn.execute("DELETE FROM memory_fts;")
+            conn.execute("DELETE FROM memory_items;")
+            conn.execute("DELETE FROM tags;")
+
+        # VACUUM islem disinda (autocommit) calistirilmalidir
+        with db_session(self._db_path) as conn:
+            conn.commit()
+            conn.execute("VACUUM;")
+
+        for frow in file_rows:
+            delete_item_files(
+                str(frow["file_path"]),
+                uploads_dir=self._uploads_dir,
+                thumbs_dir=self._thumbs_dir,
+            )
+        return total
+
+    def get_storage_stats(self) -> dict[str, int | str]:
+        """Yerel veritabani ve gorsel klasorlerinin disk kullanimini hesaplar."""
+        db_file = Path(self._db_path)
+        db_bytes = db_file.stat().st_size if db_file.exists() else 0
+
+        def _dir_bytes(directory: Path) -> int:
+            if not directory.exists():
+                return 0
+            return sum(p.stat().st_size for p in directory.iterdir() if p.is_file())
+
+        uploads_bytes = _dir_bytes(self._uploads_dir)
+        thumbs_bytes = _dir_bytes(self._thumbs_dir)
+        return {
+            "item_count": self.count_items(),
+            "db_bytes": db_bytes,
+            "uploads_bytes": uploads_bytes,
+            "thumbs_bytes": thumbs_bytes,
+            "total_bytes": db_bytes + uploads_bytes + thumbs_bytes,
+            "data_dir": str(db_file.parent),
+        }

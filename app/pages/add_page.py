@@ -13,6 +13,7 @@ from app.core.config import MAX_UPLOAD_BYTES
 from app.core.container import get_container
 from app.core.exceptions import StorageError, ValidationError
 from app.core.models import MemoryItem
+from app.core.text import parse_tags
 from app.db.repositories.tags import MAX_TAGS_PER_ITEM
 from app.services.items_service import MAX_TEXT_LEN, MAX_TITLE_LEN
 from app.ui.components import ocr_confidence_badge_html, page_header
@@ -27,18 +28,6 @@ from app.ui.messages import (
 )
 
 PREVIEW_MAX_SIZE: tuple[int, int] = (480, 480)
-
-
-def parse_tags(raw_tags: str) -> list[str]:
-    """Virgul veya boslukla ayrilmis etiket metnini temiz listeye cevirir."""
-    seen: set[str] = set()
-    result: list[str] = []
-    for token in raw_tags.replace(",", " ").split():
-        clean = token.strip().lstrip("#").strip()
-        if clean and clean.casefold() not in seen:
-            seen.add(clean.casefold())
-            result.append(clean)
-    return result
 
 
 def make_preview_image(image_bytes: bytes) -> Image.Image:

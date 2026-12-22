@@ -17,3 +17,15 @@ def normalize_tr(text: str) -> str:
     folded = mapped.casefold()
     normalized = unicodedata.normalize("NFC", folded)
     return " ".join(normalized.split())
+
+
+def parse_tags(raw_tags: str) -> list[str]:
+    """Virgul veya boslukla ayrilmis etiket metnini temiz listeye cevirir."""
+    seen: set[str] = set()
+    result: list[str] = []
+    for token in raw_tags.replace(",", " ").split():
+        clean = token.strip().lstrip("#").strip()
+        if clean and clean.casefold() not in seen:
+            seen.add(clean.casefold())
+            result.append(clean)
+    return result
