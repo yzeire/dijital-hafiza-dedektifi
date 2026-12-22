@@ -7,22 +7,22 @@ Kayıt ekleme/okuma/güncelleme/silme ve görsel dosyalarının güvenli saklanm
 ## TODO
 
 **Repository'ler (`app/db/repositories/`)**
-- [ ] `ItemRepository`: create/get/list(filters, limit, offset)/update/delete; `TagRepository`; `OcrRepository`; `EmbeddingRepository` (BLOB oku/yaz, `text_hash`)
-- [ ] Filtre sorgusu: tarih aralığı + tür + etiket (JOIN `item_tags`) tek SQL'de; sonuç sayısı için `count()`
-- [ ] Etiket normalizasyonu: `#kafe` biçimi, küçük harf, tekrarsız, en çok 10 etiket/kayıt
+- [x] `ItemRepository`: create/get/list(filters, limit, offset)/update/delete; `TagRepository`; `OcrRepository`; `EmbeddingRepository` (BLOB oku/yaz, `text_hash`)
+- [x] Filtre sorgusu: tarih aralığı + tür + etiket (JOIN `item_tags`) tek SQL'de; sonuç sayısı için `count()`
+- [x] Etiket normalizasyonu: `#kafe` biçimi, küçük harf, tekrarsız, en çok 10 etiket/kayıt
 
 **Dosya yönetimi (`app/services/storage.py`)**
-- [ ] `validate_image(bytes)`: boyut ≤ 10 MB, `Image.verify()`, format PNG/JPEG/WEBP, piksel üst sınırı, bozuk dosya reddi
-- [ ] `save_image()`: UUID adı, EXIF/GPS temizliği, `data/uploads/` altına yazma, 320 px küçük resim → `data/thumbs/`
-- [ ] `safe_path()`: `resolve()` ile `data/uploads/` dışına çıkışı engelle
-- [ ] `delete_item_files()`: dosya + küçük resim; kayıt silme tek işlemde DB + dosya tutarlılığı
+- [x] `validate_image(bytes)`: boyut ≤ 10 MB, `Image.verify()`, format PNG/JPEG/WEBP, piksel üst sınırı, bozuk dosya reddi
+- [x] `save_image()`: UUID adı, EXIF/GPS temizliği, `data/uploads/` altına yazma, 320 px küçük resim → `data/thumbs/`
+- [x] `safe_path()`: `resolve()` ile `data/uploads/` dışına çıkışı engelle
+- [x] `delete_item_files()`: dosya + küçük resim; kayıt silme tek işlemde DB + dosya tutarlılığı
 
 **Servis (`app/services/items_service.py`)**
-- [ ] `add_screenshot / add_note / add_link` (henüz OCR/embedding kancaları `Protocol` ile bağlı, sahte uygulamalarla çalışır)
-- [ ] Alan doğrulama: başlık zorunlu (≤ 120 karakter), not ≤ 5000, tarih ISO-8601, URL şeması kontrolü
+- [x] `add_screenshot / add_note / add_link` (henüz OCR/embedding kancaları `Protocol` ile bağlı, sahte uygulamalarla çalışır)
+- [x] Alan doğrulama: başlık zorunlu (≤ 120 karakter), not ≤ 5000, tarih ISO-8601, URL şeması kontrolü
 
 **Test**
-- [ ] Sahte uzantılı dosya (exe→png), 11 MB dosya, bozuk PNG, `../` içeren ad, decompression bomb örneği (küçük sentetik), cascade silme, güncelleme
+- [x] Sahte uzantılı dosya (exe→png), 11 MB dosya, bozuk PNG, `../` içeren ad, decompression bomb örneği (küçük sentetik), cascade silme, güncelleme
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Bu fazın can alıcı kısmı: yükleme doğrulama + path traversal + EXIF temizliği + parametreli SQL. Güvenlik testleri `tests/unit/test_storage_security.py` içinde.
@@ -31,10 +31,10 @@ Kayıt ekleme/okuma/güncelleme/silme ve görsel dosyalarının güvenli saklanm
 - **Front-End Tasarım Kalitesi:** UI yok; ancak hata/başarı mesajları Faz 5 bileşenleriyle uyumlu sabitlerde (`app/ui/messages.py`) tutulur.
 
 ## Bitti sayılır (DoD)
-- [ ] Tüm CRUD testleri yeşil
-- [ ] Güvenlik testleri (6 saldırı örneği) geçiyor
-- [ ] Silme: dosya + küçük resim + DB + FTS temizleniyor
-- [ ] Kapsam ≥ %70 (`app/db`, `app/services`)
+- [x] Tüm CRUD testleri yeşil
+- [x] Güvenlik testleri (6 saldırı örneği) geçiyor
+- [x] Silme: dosya + küçük resim + DB + FTS temizleniyor
+- [x] Kapsam ≥ %70 (`app/db`, `app/services`)
 
 ## Git
 - Dal: `faz/04-crud-dosya` · Issue/Milestone: "Faz 04 — CRUD Katmanı ve Güvenli Dosya Depolama"

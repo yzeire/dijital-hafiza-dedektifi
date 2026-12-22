@@ -1,0 +1,186 @@
+"""memory_items tablosu icin CRUD ve filtreli listeleme repository islemleri."""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+from app.core.models import ItemType, MemoryItem, SearchFilters
+from app.db.repositories.tags import TagRepository, normalize_tags
+
+
+def _build_filter_sql(filters: SearchFilters | None) -> tuple[str, list[Any]]:
+    """Tarih, tur ve etiket filtrelerinden parametreli WHERE/JOIN parcasi uretir."""
+    clauses: list[str] = []
+    params: list[Any] = []
+    join_sql = ""
+
+    if filters is not None:
+        if filters.date_from:
+            clauses.append("m.record_date >= ?")
+            params.append(filters.date_from)
+        if filters.date_to:
+            clauses.append("m.record_date <= ?")
+            params.append(filters.date_to)
+        if filters.types:
+            placeholders = ",".join("?" for _ in filters.types)
+            clauses.append(f"m.item_type IN ({placeholders})")
+            params.extend(filters.types)
+        if filters.tags:
+            norm_tags = normalize_tags(filters.tags)
+            if norm_tags:
+                placeholders = ",".join("?" for _ in norm_tags)
+                join_sql = (
+                    "JOIN item_tags AS it ON it.item_id = m.id JOIN tags AS t ON t.id = it.tag_id "
+                )
+                clauses.append(f"t.name IN ({placeholders})")
+                params.extend(norm_tags)
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return f"{join_sql}{where_sql}", params
+
+
+def _row_to_item(row: sqlite3.Row, tags: tuple[str, ...] = ()) -> MemoryItem:
+    item_type: ItemType = row["item_type"]  # type: ignore[assignment]
+    return MemoryItem(
+        id=int(row["id"]),
+        item_type=item_type,
+        title=str(row["title"]),
+        content_text=str(row["content_text"]),
+        source_url=str(row["source_url"]) if row["source_url"] is not None else None,
+        file_path=str(row["file_path"]) if row["file_path"] is not None else None,
+        user_note=str(row["user_note"]),
+        record_date=str(row["record_date"]),
+        created_at=str(row["created_at"]),
+        updated_at=str(row["updated_at"]),
+        tags=tags,
+    )
+
+
+class ItemRepository:
+    """memory_items tablosu CRUD ve filtreli sorgular."""
+
+    def __init__(self, tag_repo: TagRepository | None = None) -> None:
+        self._tag_repo = tag_repo or TagRepository()
+
+    def create(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        item_type: ItemType,
+        title: str,
+        content_text: str,
+        source_url: str | None,
+        file_path: str | None,
+        user_note: str,
+        record_date: str,
+        created_at: str,
+    ) -> int:
+        """Yeni kayit ekler ve olusan item_id'yi dondurur."""
+        cur = conn.execute(
+            """
+            INSERT INTO memory_items (
+                item_type, title, content_text, source_url, file_path,
+                user_note, record_date, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                item_type,
+                title,
+                content_text,
+                source_url,
+                file_path,
+                user_note,
+                record_date,
+                created_at,
+                created_at,
+            ),
+        )
+        return int(cur.lastrowid)
+
+    def get(self, conn: sqlite3.Connection, item_id: int) -> MemoryItem | None:
+        """Verilen ID'ye sahip kaydi etiketleriyle birlikte dondurur."""
+        row = conn.execute(
+            "SELECT * FROM memory_items WHERE id = ?;",
+            (item_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        tags_map = self._tag_repo.get_tags_for_items(conn, [item_id])
+        return _row_to_item(row, tags_map.get(item_id, ()))
+
+    def list(
+        self,
+        conn: sqlite3.Connection,
+        filters: SearchFilters | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[MemoryItem]:
+        """Filtrelere gore kayitlari sayfali ve N+1 olmadan listeler."""
+        filter_sql, params = _build_filter_sql(filters)
+        rows = conn.execute(
+            f"""
+            SELECT DISTINCT m.*
+            FROM memory_items AS m
+            {filter_sql}
+            ORDER BY m.record_date DESC, m.id DESC
+            LIMIT ? OFFSET ?;
+            """,  # nosec B608 - filter_sql yalniz ? yer tutuculari icerir  # noqa: S608
+            (*params, limit, offset),
+        ).fetchall()
+        item_ids = [int(r["id"]) for r in rows]
+        tags_map = self._tag_repo.get_tags_for_items(conn, item_ids)
+        return [_row_to_item(r, tags_map.get(int(r["id"]), ())) for r in rows]
+
+    def count(
+        self,
+        conn: sqlite3.Connection,
+        filters: SearchFilters | None = None,
+    ) -> int:
+        """Filtrelere uyan toplam kayit sayisini tek sorguda dondurur."""
+        filter_sql, params = _build_filter_sql(filters)
+        row = conn.execute(
+            f"""
+            SELECT COUNT(DISTINCT m.id) AS cnt
+            FROM memory_items AS m
+            {filter_sql};
+            """,  # nosec B608 - filter_sql yalniz ? yer tutuculari icerir  # noqa: S608
+            tuple(params),
+        ).fetchone()
+        return int(row["cnt"]) if row is not None else 0
+
+    def update(
+        self,
+        conn: sqlite3.Connection,
+        item_id: int,
+        *,
+        title: str,
+        content_text: str,
+        user_note: str,
+        record_date: str,
+        updated_at: str,
+    ) -> bool:
+        """Kaydin duzenlenebilir alanlarini gunceller."""
+        cur = conn.execute(
+            """
+            UPDATE memory_items
+            SET title = ?, content_text = ?, user_note = ?,
+                record_date = ?, updated_at = ?
+            WHERE id = ?;
+            """,
+            (title, content_text, user_note, record_date, updated_at, item_id),
+        )
+        return cur.rowcount > 0
+
+    def delete(self, conn: sqlite3.Connection, item_id: int) -> tuple[bool, str | None]:
+        """Kaydi siler; (silindi_mi, varsa_eski_file_path) ciftini dondurur."""
+        row = conn.execute(
+            "SELECT file_path FROM memory_items WHERE id = ?;",
+            (item_id,),
+        ).fetchone()
+        if row is None:
+            return False, None
+        file_path = str(row["file_path"]) if row["file_path"] is not None else None
+        conn.execute("DELETE FROM memory_items WHERE id = ?;", (item_id,))
+        return True, file_path
