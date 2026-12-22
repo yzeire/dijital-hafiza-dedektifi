@@ -1,0 +1,57 @@
+"""Tur rozeti, etiket cipi ve OCR guven rozeti bilesenleri."""
+
+from __future__ import annotations
+
+import html
+from collections.abc import Sequence
+
+from app.core.models import ItemType
+
+_TYPE_META: dict[ItemType, tuple[str, str]] = {
+    "screenshot": ("Ekran Görüntüsü", "dhd-badge--primary"),
+    "note": ("Kısa Not", "dhd-badge--secondary"),
+    "link": ("Web Bağlantısı", "dhd-badge--accent"),
+}
+
+
+def type_badge_html(item_type: ItemType) -> str:
+    """Kayit turu icin escape edilmis HTML rozet metni dondurur."""
+    label, variant = _TYPE_META.get(item_type, ("Kayıt", "dhd-badge--muted"))
+    return f'<span class="dhd-badge {variant}">{html.escape(label, quote=True)}</span>'
+
+
+def tag_chip_html(tag: str) -> str:
+    """Tek bir etiket icin escape edilmis HTML cipi dondurur."""
+    clean = tag.strip().lstrip("#")
+    if not clean:
+        return ""
+    return f'<span class="dhd-tag-chip">#{html.escape(clean, quote=True)}</span>'
+
+
+def tag_chips_html(tags: Sequence[str]) -> str:
+    """Etiket listesini satir halinde HTML olarak dondurur."""
+    chips = [tag_chip_html(t) for t in tags if t.strip().lstrip("#")]
+    if not chips:
+        return ""
+    return f'<div class="dhd-tags-row">{"".join(chips)}</div>'
+
+
+def ocr_confidence_badge_html(
+    confidence: float | None,
+    *,
+    engine: str = "fake",
+) -> str:
+    """OCR guven skoru rozeti (placeholder ve gercek skorlar icin) HTML dondurur."""
+    safe_engine = html.escape(engine.upper() if engine else "OCR", quote=True)
+    if confidence is None:
+        return (
+            f'<span class="dhd-badge dhd-badge--muted">{safe_engine} • Kayıtta çıkarılacak</span>'
+        )
+    pct = max(0, min(100, round(confidence * 100)))
+    if pct >= 80:
+        variant = "dhd-badge--secondary"
+    elif pct >= 50:
+        variant = "dhd-badge--warning"
+    else:
+        variant = "dhd-badge--danger"
+    return f'<span class="dhd-badge {variant}">{safe_engine} • %{pct}</span>'

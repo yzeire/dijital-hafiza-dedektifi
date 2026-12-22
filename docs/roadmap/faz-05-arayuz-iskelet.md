@@ -7,19 +7,19 @@
 ## TODO
 
 **Kabuk**
-- [ ] `st.navigation` ile 3 sayfa: **Ara**, **İçerik Ekle**, **Arşiv & Gizlilik**; kenar çubuğu (logo/ad, sayfa linkleri, 'yalnızca yerel' rozeti)
-- [ ] `inject_styles()` her sayfada; Streamlit menü/footer gizleme, sayfa genişliği ve iç boşluk ayarı
-- [ ] Servis bağlama: `app/core/container.py` (DB, storage, sahte/gerçek OCR+embedder seçimi) `@st.cache_resource` ile
+- [x] `st.navigation` ile 3 sayfa: **Ara**, **İçerik Ekle**, **Arşiv & Gizlilik**; kenar çubuğu (logo/ad, sayfa linkleri, 'yalnızca yerel' rozeti)
+- [x] `inject_styles()` her sayfada; Streamlit menü/footer gizleme, sayfa genişliği ve iç boşluk ayarı
+- [x] Servis bağlama: `app/core/container.py` (DB, storage, sahte/gerçek OCR+embedder seçimi) `@st.cache_resource` ile
 
 **Bileşenler (`app/ui/components/`)**
-- [ ] `page_header`, `type_badge`, `tag_chip`, `empty_state`, `privacy_notice`, `ocr_confidence_badge` (placeholder), `result_card` (statik)
-- [ ] Bileşen galerisi sayfası (yalnızca geliştirmede): `app/pages/_galeri.py` — tüm bileşenler ve durumlar yan yana
+- [x] `page_header`, `type_badge`, `tag_chip`, `empty_state`, `privacy_notice`, `ocr_confidence_badge` (placeholder), `result_card` (statik)
+- [x] Bileşen galerisi sayfası (yalnızca geliştirmede): `app/pages/_galeri.py` — tüm bileşenler ve durumlar yan yana
 
 **İçerik Ekle ekranı (mockup: fig5)**
-- [ ] 3 sekme: Ekran Görüntüsü · Kısa Not · Web Bağlantısı; ortak meta formu (başlık, tarih, etiketler, kişisel ipucu notu)
-- [ ] `st.form` + `st.file_uploader(type=[png,jpg,jpeg,webp])`; yüklenen görselin önizlemesi
-- [ ] Kaydet → `items_service` çağrısı → başarı bildirimi + 'Bir tane daha ekle' / 'Arşivde gör' eylemleri
-- [ ] Doğrulama hataları alanın yanında Türkçe mesajla
+- [x] 3 sekme: Ekran Görüntüsü · Kısa Not · Web Bağlantısı; ortak meta formu (başlık, tarih, etiketler, kişisel ipucu notu)
+- [x] `st.form` + `st.file_uploader(type=[png,jpg,jpeg,webp])`; yüklenen görselin önizlemesi
+- [x] Kaydet → `items_service` çağrısı → başarı bildirimi + 'Bir tane daha ekle' / 'Arşivde gör' eylemleri
+- [x] Doğrulama hataları alanın yanında Türkçe mesajla
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Yükleme yalnızca `items_service` üzerinden (UI doğrudan dosya yazmaz); başlık/not `html.escape` olmadan HTML'e basılmaz; `unsafe_allow_html` yalnızca bileşenlerde ve escape sonrası.
@@ -28,11 +28,11 @@
 - **Front-End Tasarım Kalitesi:** Mockup fig5'e sadık düzen; token'lar; bileşen galerisinde her durum tasarlı; 1280 px + 390 px ekran görüntüsü `docs/screens/faz-05-*.png`.
 
 ## Bitti sayılır (DoD)
-- [ ] 3 sayfa gezilebilir
-- [ ] Not, link ve görsel kaydı DB'ye düşüyor (sahte OCR ile)
-- [ ] Bileşen galerisi hazır
-- [ ] Ekran görüntüleri mockup'la karşılaştırıldı
-- [ ] Testler + lint yeşil
+- [x] 3 sayfa gezilebilir
+- [x] Not, link ve görsel kaydı DB'ye düşüyor (sahte OCR ile)
+- [x] Bileşen galerisi hazır
+- [x] Ekran görüntüleri mockup'la karşılaştırıldı
+- [x] Testler + lint yeşil
 
 ## Git
 - Dal: `faz/05-arayuz-iskelet` · Issue/Milestone: "Faz 05 — Streamlit İskeleti, Tema ve İçerik Ekleme Ekranı"

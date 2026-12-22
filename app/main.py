@@ -1,7 +1,8 @@
-"""Dijital Hafiza Dedektifi — Streamlit giris noktasi (Faz 02 tema iskeleti)."""
+"""Dijital Hafiza Dedektifi — Cok sayfali Streamlit uygulama kabugu (Faz 05)."""
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -12,49 +13,70 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.core.config import APP_TITLE  # noqa: E402
-from app.db.migrate import run_migrations  # noqa: E402
+from app.core.container import get_container  # noqa: E402
+from app.ui.components import privacy_notice  # noqa: E402
 from app.ui.theme import inject_styles  # noqa: E402
-
-
-@st.cache_resource
-def _init_database() -> int:
-    """Uygulama acilisinda veritabani migrasyonlarini tek sefer calistirir."""
-    return run_migrations()
-
-
-_init_database()
 
 st.set_page_config(
     page_title=APP_TITLE,
-    page_icon=":material/search:",
+    page_icon=":material/manage_search:",
     layout="wide",
 )
 
 inject_styles()
+container = get_container()
 
-st.title(f":material/manage_search: {APP_TITLE}")
-st.caption(
-    "Ekran görüntülerini, kısa notları ve web bağlantılarını %100 yerel olarak "
-    "günlük konuşma diliyle arayın."
+search_page = st.Page(
+    "pages/search_page.py",
+    title="Ara",
+    icon=":material/search:",
+)
+add_page = st.Page(
+    "pages/add_page.py",
+    title="İçerik Ekle",
+    icon=":material/add_circle:",
+    default=True,
+)
+archive_page = st.Page(
+    "pages/archive_page.py",
+    title="Arşiv & Gizlilik",
+    icon=":material/inventory_2:",
 )
 
-st.markdown(
-    """
-    <div class="dhd-card" style="margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-            <span class="dhd-badge dhd-badge--secondary">Faz 02 · Tasarım Sistemi Hazır</span>
-            <span class="dhd-badge dhd-badge--primary">Çevrimdışı • Yerel</span>
+nav_sections: dict[str, list[st.Page]] = {
+    "GEZİNME": [search_page, add_page, archive_page],
+}
+if os.getenv("DHD_SHOW_GALLERY", "1") != "0":
+    gallery_page = st.Page(
+        "pages/_galeri.py",
+        title="Bileşen Galerisi",
+        icon=":material/palette:",
+    )
+    nav_sections["GELİŞTİRME"] = [gallery_page]
+
+st.session_state["_nav_pages"] = {
+    "search": search_page,
+    "add": add_page,
+    "archive": archive_page,
+}
+
+with st.sidebar:
+    st.markdown(
+        f"""
+        <div class="dhd-sidebar-brand">
+            <div class="dhd-sidebar-brand__title">🔎 {APP_TITLE}</div>
+            <span class="dhd-badge dhd-badge--secondary">Yalnızca Yerel</span>
+            <span class="dhd-badge dhd-badge--muted">127.0.0.1</span>
         </div>
-        <p style="margin: 0; color: var(--color-text);">
-            Tasarım token'ları, katman sözleşmeleri ve sahte servisler yüklendi.
-            Veritabanı, OCR ve anlamsal arama modülleri sonraki fazlarda eklenecektir.
-        </p>
-    </div>
-    <div class="dhd-privacy-bar">
-        <strong>Yerel Gizlilik Güvencesi:</strong> Uygulama yalnızca
-        <code>127.0.0.1</code> üzerinde çalışır; otomatik tarama kapalıdır ve
-        buluta veri gönderilmez.
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+        """,
+        unsafe_allow_html=True,
+    )
+
+pg = st.navigation(nav_sections)
+
+with st.sidebar:
+    privacy_notice(compact=True)
+    total_count = container.items_service.count_items()
+    st.caption(f"SQLite 3 • {total_count} kayıt • Mod: {container.mode}")
+
+pg.run()
