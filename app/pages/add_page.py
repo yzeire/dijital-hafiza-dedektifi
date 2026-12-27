@@ -32,6 +32,7 @@ from app.ui.messages import (
 
 PREVIEW_MAX_SIZE: tuple[int, int] = (480, 480)
 OCR_ENGINE_OPTIONS: tuple[str, ...] = ("easyocr", "tesseract")
+OCR_CACHE_MAX_ENTRIES: int = 20
 
 
 def compute_image_hash(image_bytes: bytes) -> str:
@@ -60,6 +61,9 @@ def get_or_run_ocr(
     with Image.open(BytesIO(image_bytes)) as img:
         result = ocr_service.extract(img)
     cache[cache_key] = result
+    while len(cache) > OCR_CACHE_MAX_ENTRIES:
+        oldest_key = next(iter(cache))
+        cache.pop(oldest_key, None)
     return result, False
 
 
@@ -586,19 +590,25 @@ def _render_link_tab() -> None:
 
 
 def render_add_page() -> None:
-    """Icerik Ekle sayfasini cizer."""
+    """Icerik Ekle sayfasini cizer (dinamik sekmelerle gereksiz rerun engellenir)."""
     page_header(
         "Yeni Kişisel Kayıt Ekle",
         "Ekran görüntüsü, kısa not veya web bağlantısını %100 yerel hafızana ekle.",
         badge="FR-01",
     )
-    tab_ss, tab_note, tab_link = st.tabs(["Ekran Görüntüsü (OCR)", "Kısa Not", "Web Bağlantısı"])
-    with tab_ss:
-        _render_screenshot_tab()
-    with tab_note:
-        _render_note_tab()
-    with tab_link:
-        _render_link_tab()
+    tab_ss, tab_note, tab_link = st.tabs(
+        ["Ekran Görüntüsü (OCR)", "Kısa Not", "Web Bağlantısı"],
+        on_change="rerun",
+    )
+    if tab_ss.open:
+        with tab_ss:
+            _render_screenshot_tab()
+    if tab_note.open:
+        with tab_note:
+            _render_note_tab()
+    if tab_link.open:
+        with tab_link:
+            _render_link_tab()
 
 
 if st.runtime.exists():

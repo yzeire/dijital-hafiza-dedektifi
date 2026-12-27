@@ -1,21 +1,19 @@
-"""Uygulama servis konteyneri ve Streamlit cache_resource baglayicisi."""
+"""Uygulama servis konteyneri ve Streamlit cache_resource baglayicisi (tembel import)."""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
 from pathlib import Path
-
-import streamlit as st
+from typing import TYPE_CHECKING
 
 from app.core.config import DB_PATH, MODELS_CACHE_DIR, THUMBS_DIR, UPLOADS_DIR
 from app.core.contracts import IEmbedder, IOCREngine, ISearchEngine
 from app.db.migrate import run_migrations
-from app.services.embedding import ModelStatus, SentenceTransformerEmbedder
-from app.services.fakes import FakeEmbedder, FakeOCREngine
-from app.services.items_service import ItemsService
-from app.services.ocr import EasyOcrEngine, OcrService, TesseractEngine
-from app.services.search import HybridSearchEngine
+from app.services.embedding import ModelStatus
+
+if TYPE_CHECKING:
+    from app.services.items_service import ItemsService
 
 
 @dataclass(frozen=True)
@@ -37,8 +35,9 @@ class ServiceContainer:
 
     def get_model_status(self) -> ModelStatus:
         """Aktif embedding motorunun durumunu (Hazir / Hazirlaniyor / Yedek) dondurur."""
-        if isinstance(self.embedder, SentenceTransformerEmbedder):
-            return self.embedder.status
+        status = getattr(self.embedder, "status", None)
+        if isinstance(status, ModelStatus):
+            return status
         return ModelStatus.READY
 
 
@@ -54,10 +53,14 @@ def build_container(
 ) -> ServiceContainer:
     """Veritabani migrasyonlarini calistirir ve servis konteynerini kurar.
 
-    Faz 08 ile birlikte canli uygulamada gercek MiniLM embedding servisi
-    (yerel onbellekte hazirsa) ve EasyOCR/Tesseract OCR servisi baglanir;
-    testlerde hizli calisma icin sahte servisler secilebilir.
+    Agir moduller (OCR, embedding, arama) tembel iceri aktarilarak soguk acilis
+    suresi 3 saniyenin altinda tutulur.
     """
+    from app.services.fakes import FakeEmbedder, FakeOCREngine
+    from app.services.items_service import ItemsService
+    from app.services.ocr.service import OcrService
+    from app.services.search.hybrid import HybridSearchEngine
+
     run_migrations(db_path)
 
     if use_real is None:
@@ -69,6 +72,9 @@ def build_container(
 
     ocr_engines: dict[str, IOCREngine]
     if use_real_ocr:
+        from app.services.ocr.easyocr_engine import EasyOcrEngine
+        from app.services.ocr.tesseract_engine import TesseractEngine
+
         easyocr_eng = EasyOcrEngine()
         tesseract_eng = TesseractEngine()
         easyocr_svc = OcrService(primary=easyocr_eng, fallback=tesseract_eng)
@@ -88,6 +94,8 @@ def build_container(
 
     embedder: IEmbedder
     if use_real_embedder:
+        from app.services.embedding import SentenceTransformerEmbedder
+
         embedder = SentenceTransformerEmbedder(
             cache_dir=models_cache_dir,
             allow_download=False,
@@ -126,12 +134,17 @@ def build_container(
     )
 
 
-@st.cache_resource
 def get_container() -> ServiceContainer:
     """Streamlit oturumlari boyunca tek bir ServiceContainer ornegi dondurur."""
+    import streamlit as st
+
+    @st.cache_resource
+    def _cached_container(use_real_ocr: bool, use_real_embedder: bool) -> ServiceContainer:
+        return build_container(
+            use_real_ocr=use_real_ocr,
+            use_real_embedder=use_real_embedder,
+        )
+
     use_real_ocr = os.getenv("DHD_USE_REAL_OCR", "1") == "1"
     use_real_embedder = os.getenv("DHD_USE_REAL_EMBEDDING", "1") == "1"
-    return build_container(
-        use_real_ocr=use_real_ocr,
-        use_real_embedder=use_real_embedder,
-    )
+    return _cached_container(use_real_ocr, use_real_embedder)

@@ -108,7 +108,7 @@ def _format_filter_summary(filters: SearchFilters, mode_label: str) -> str:
     return " • ".join(parts)
 
 
-def _render_sidebar_filters() -> tuple[SearchFilters, str]:
+def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters, str]:
     container = get_container()
     svc = container.items_service
 
@@ -116,9 +116,9 @@ def _render_sidebar_filters() -> tuple[SearchFilters, str]:
         st.divider()
         st.markdown("**FİLTRELEME**")
 
-        c_ss = svc.count_items(SearchFilters(types=("screenshot",)))
-        c_note = svc.count_items(SearchFilters(types=("note",)))
-        c_link = svc.count_items(SearchFilters(types=("link",)))
+        c_ss = type_counts.get("screenshot", 0)
+        c_note = type_counts.get("note", 0)
+        c_link = type_counts.get("link", 0)
 
         st.caption("İçerik Türü")
         f_ss = st.checkbox(f"Ekran Görüntüsü ({c_ss})", value=True, key="flt_ss")
@@ -157,7 +157,7 @@ def _render_sidebar_filters() -> tuple[SearchFilters, str]:
             key="flt_mode",
         )
 
-        if st.button("Filtreleri temizle", use_container_width=True, key="btn_clear_filters"):
+        if st.button("Filtreleri temizle", width="stretch", key="btn_clear_filters"):
             for k in ("flt_ss", "flt_note", "flt_link"):
                 st.session_state[k] = True
             st.session_state["flt_date_preset"] = "Tüm Zamanlar"
@@ -175,11 +175,77 @@ def _render_sidebar_filters() -> tuple[SearchFilters, str]:
     return filters, search_mode
 
 
+@st.fragment
+def _render_paginated_hits(
+    hits: list[SearchHit],
+    *,
+    active_query: str,
+) -> None:
+    """Sonuc listesini ve sayfalama dugmelerini tum sayfayi yeniden calistirmadan cizer."""
+    svc = get_container().items_service
+    page_hits, current_page, total_pages = paginate_hits(
+        hits,
+        st.session_state.get("search_page_num", 1),
+        PAGE_SIZE,
+    )
+    page_ids = [hit.item.id for hit in page_hits if hit.item.id is not None]
+    ocr_map = svc.get_ocr_results_for_items(page_ids) if page_ids else {}
+
+    for hit in page_hits:
+        item = hit.item
+        thumb_path = svc.resolve_thumb_path(item)
+        ocr_res = ocr_map.get(item.id) if item.id is not None else None
+
+        if thumb_path is not None:
+            col_thumb, col_card = st.columns([0.22, 0.78], gap="medium")
+            with col_thumb:
+                st.image(str(thumb_path), width="stretch")
+            with col_card:
+                result_card(
+                    item,
+                    snippet=hit.snippet,
+                    query=active_query,
+                    score=hit.score,
+                    ocr_confidence=ocr_res.confidence if ocr_res else None,
+                    ocr_engine=ocr_res.engine if ocr_res else "fake",
+                )
+        else:
+            result_card(
+                item,
+                snippet=hit.snippet,
+                query=active_query,
+                score=hit.score,
+            )
+
+        if st.button("Kaydı Aç →", key=f"open_hit_{item.id}"):
+            img_path = svc.resolve_image_path(item)
+            show_item_detail_dialog(item, ocr_result=ocr_res, image_path=img_path)
+
+    if total_pages > 1:
+        c_prev, c_info, c_next = st.columns([1, 2, 1])
+        with c_prev:
+            if st.button("← Önceki", disabled=current_page <= 1, key="btn_search_prev"):
+                st.session_state["search_page_num"] = current_page - 1
+                st.rerun(scope="fragment")
+        with c_info:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:6px;'>"
+                f"Sayfa {current_page} / {total_pages}</div>",
+                unsafe_allow_html=True,
+            )
+        with c_next:
+            if st.button("Sonraki →", disabled=current_page >= total_pages, key="btn_search_next"):
+                st.session_state["search_page_num"] = current_page + 1
+                st.rerun(scope="fragment")
+
+
 def render_search_page() -> None:
     """Ana arama ekranini cizer."""
     container = get_container()
     svc = container.items_service
-    filters, search_mode = _render_sidebar_filters()
+    type_counts = svc.count_by_type()
+    total_items = sum(type_counts.values())
+    filters, search_mode = _render_sidebar_filters(type_counts)
 
     page_header(
         "Hatırladığın İpucuyla Ara",
@@ -202,7 +268,7 @@ def render_search_page() -> None:
                 label_visibility="collapsed",
             )
         with col_btn:
-            submitted = st.form_submit_button("Ara", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Ara", type="primary", width="stretch")
 
     if submitted:
         st.session_state["search_query_active"] = query_input.strip()
@@ -214,13 +280,12 @@ def render_search_page() -> None:
         st.caption("Örnek sorgular:")
     for idx, ex in enumerate(EXAMPLE_QUERIES):
         with chip_cols[idx + 1]:
-            if st.button(ex, key=f"ex_query_{idx}", use_container_width=True):
+            if st.button(ex, key=f"ex_query_{idx}", width="stretch"):
                 st.session_state["search_query_active"] = ex
                 st.session_state["search_page_num"] = 1
                 st.rerun()
 
     active_query = st.session_state["search_query_active"]
-    total_items = svc.count_items()
 
     if total_items == 0:
         empty_state(
@@ -256,12 +321,10 @@ def render_search_page() -> None:
         c_add, c_demo, _ = st.columns([1.2, 1.4, 2])
         pages = st.session_state.get("_nav_pages", {})
         with c_add:
-            if "add" in pages and st.button(
-                "İçerik Ekle", type="primary", use_container_width=True
-            ):
+            if "add" in pages and st.button("İçerik Ekle", type="primary", width="stretch"):
                 st.switch_page(pages["add"])
         with c_demo:
-            if st.button("Örnek Veri Yükle (Demo)", use_container_width=True):
+            if st.button("Örnek Veri Yükle (Demo)", width="stretch"):
                 with st.spinner("Örnek kayıtlar yerel hafızaya ekleniyor..."):
                     svc.add_note(
                         "Selin'in önerdiği Moda kafesi",
@@ -304,17 +367,29 @@ def render_search_page() -> None:
         )
         return
 
-    t0 = time.perf_counter()
-    with st.spinner("Yerel hafızada aranıyor..."):
-        engine = container.search_engine
-        if isinstance(engine, HybridSearchEngine):
-            req_mode = "tfidf" if search_mode == "Hızlı (Kelime)" else "auto"
-            hits = engine.search(active_query, filters=filters, k=100, mode=req_mode)
-            active_mode_label = engine.last_mode
-        else:
-            hits = engine.search(active_query, filters=filters, k=100)
-            active_mode_label = search_mode
-    elapsed = time.perf_counter() - t0
+    engine = container.search_engine
+    cache_sig = (active_query, filters, search_mode, total_items)
+    cached_entry = st.session_state.get("_search_result_cache")
+    if cached_entry is not None and cached_entry[0] == cache_sig:
+        hits, active_mode_label, elapsed = cached_entry[1], cached_entry[2], cached_entry[3]
+    else:
+        spinner_msg = (
+            "Yerel anlamsal model hazırlanıyor ve aranıyor..."
+            if isinstance(engine, HybridSearchEngine) and not engine.vector_index.is_loaded
+            else "Yerel hafızada aranıyor..."
+        )
+        t0 = time.perf_counter()
+        with st.spinner(spinner_msg):
+            if isinstance(engine, HybridSearchEngine):
+                req_mode = "tfidf" if search_mode == "Hızlı (Kelime)" else "auto"
+                hits = engine.search(active_query, filters=filters, k=100, mode=req_mode)
+                active_mode_label = engine.last_mode
+            else:
+                hits = engine.search(active_query, filters=filters, k=100)
+                active_mode_label = search_mode
+        elapsed = time.perf_counter() - t0
+        st.session_state["_search_result_cache"] = (cache_sig, hits, active_mode_label, elapsed)
+        st.session_state["search_page_num"] = 1
 
     summary = _format_filter_summary(filters, active_mode_label)
     st.caption(f"**{len(hits)} sonuç** · {elapsed:.2f} sn • {summary}")
@@ -327,58 +402,7 @@ def render_search_page() -> None:
         )
         return
 
-    page_hits, current_page, total_pages = paginate_hits(
-        hits,
-        st.session_state["search_page_num"],
-        PAGE_SIZE,
-    )
-
-    for hit in page_hits:
-        item = hit.item
-        thumb_path = svc.resolve_thumb_path(item)
-        ocr_res = svc.get_ocr_result(item.id) if item.id is not None else None
-
-        if thumb_path is not None:
-            col_thumb, col_card = st.columns([0.22, 0.78], gap="medium")
-            with col_thumb:
-                st.image(str(thumb_path), width="stretch")
-            with col_card:
-                result_card(
-                    item,
-                    snippet=hit.snippet,
-                    query=active_query,
-                    score=hit.score,
-                    ocr_confidence=ocr_res.confidence if ocr_res else None,
-                    ocr_engine=ocr_res.engine if ocr_res else "fake",
-                )
-        else:
-            result_card(
-                item,
-                snippet=hit.snippet,
-                query=active_query,
-                score=hit.score,
-            )
-
-        if st.button("Kaydı Aç →", key=f"open_hit_{item.id}"):
-            img_path = svc.resolve_image_path(item)
-            show_item_detail_dialog(item, ocr_result=ocr_res, image_path=img_path)
-
-    if total_pages > 1:
-        c_prev, c_info, c_next = st.columns([1, 2, 1])
-        with c_prev:
-            if st.button("← Önceki", disabled=current_page <= 1):
-                st.session_state["search_page_num"] = current_page - 1
-                st.rerun()
-        with c_info:
-            st.markdown(
-                f"<div style='text-align:center; padding-top:6px;'>"
-                f"Sayfa {current_page} / {total_pages}</div>",
-                unsafe_allow_html=True,
-            )
-        with c_next:
-            if st.button("Sonraki →", disabled=current_page >= total_pages):
-                st.session_state["search_page_num"] = current_page + 1
-                st.rerun()
+    _render_paginated_hits(hits, active_query=active_query)
 
 
 if st.runtime.exists():
