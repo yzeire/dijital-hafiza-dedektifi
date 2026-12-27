@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable
 from typing import Any
@@ -83,30 +84,58 @@ class EasyOcrEngine:
         self._reader_factory = reader_factory
         self._preprocess = preprocess
         self._reader: Any | None = None
+        self._reader_lock = threading.Lock()
+        self._warmup_thread: threading.Thread | None = None
+
+    @property
+    def is_warmed_up(self) -> bool:
+        """EasyOCR okuyucusunun bellekte hazir olup olmadigini dondurur."""
+        return self._reader is not None
 
     def _get_reader(self) -> Any:
-        if self._reader is None:
-            if self._reader_factory is not None:
-                self._reader = self._reader_factory()
-            else:
-                try:
-                    import easyocr
-                except ImportError as exc:
-                    raise OcrError(
-                        user_message="EasyOCR kütüphanesi kurulu değil.",
-                        detail="easyocr_not_installed",
-                    ) from exc
-                self._reader = easyocr.Reader(
-                    self._languages,
-                    gpu=False,
-                    model_storage_directory=self._model_dir,
-                    verbose=False,
-                )
+        if self._reader is not None:
+            return self._reader
+        with self._reader_lock:
+            if self._reader is None:
+                if self._reader_factory is not None:
+                    self._reader = self._reader_factory()
+                else:
+                    try:
+                        import easyocr
+                    except ImportError as exc:
+                        raise OcrError(
+                            user_message="EasyOCR kütüphanesi kurulu değil.",
+                            detail="easyocr_not_installed",
+                        ) from exc
+                    self._reader = easyocr.Reader(
+                        self._languages,
+                        gpu=False,
+                        model_storage_directory=self._model_dir,
+                        verbose=False,
+                    )
         return self._reader
 
     def warm_up(self) -> None:
         """Ilk OCR cagrisindaki gecikmeyi azaltmak icin okuyucuyu onceden yukler."""
         self._get_reader()
+
+    def warm_up_async(self) -> threading.Thread | None:
+        """EasyOCR okuyucusunu arayuzu bloklamadan arka plan is parcaciginda isitir."""
+        if self._reader is not None:
+            return None
+        if self._warmup_thread is not None and self._warmup_thread.is_alive():
+            return self._warmup_thread
+
+        def _worker() -> None:
+            try:
+                self._get_reader()
+            except Exception as exc:
+                logger.debug("EasyOCR arka plan isinma atlandi: %s", type(exc).__name__)
+
+        thread = threading.Thread(target=_worker, name="easyocr-warmup", daemon=True)
+        self._warmup_thread = thread
+        thread.start()
+        return thread
 
     def extract(self, image: Image.Image) -> OcrResult:
         """Verilen PIL gorselinden EasyOCR ile metin ve guven skoru cikarir."""

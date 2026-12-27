@@ -45,6 +45,12 @@ class OcrService:
         self._fallback_threshold = fallback_threshold
         self._low_confidence_threshold = low_confidence_threshold
 
+    def warm_up_async(self) -> None:
+        """Birincil motor destekliyorsa arka planda (bloklamadan) isinmayi baslatir."""
+        fn = getattr(self._primary, "warm_up_async", None)
+        if callable(fn):
+            fn()
+
     def _run_with_timeout(self, engine: IOCREngine, image: Image.Image) -> OcrResult:
         executor = ThreadPoolExecutor(max_workers=1)
         future = executor.submit(engine.extract, image)

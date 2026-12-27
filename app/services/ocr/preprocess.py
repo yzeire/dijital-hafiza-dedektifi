@@ -98,7 +98,8 @@ def resize_for_ocr(
 
     new_width = max(1, round(width * scale))
     new_height = max(1, round(height * scale))
-    return image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+    resample = Image.Resampling.BILINEAR if scale < 0.5 else Image.Resampling.BICUBIC
+    return image.resize((new_width, new_height), resample)
 
 
 def enhance_contrast_and_sharpen(gray: Image.Image) -> Image.Image:
@@ -115,10 +116,29 @@ def preprocess_for_ocr(
     max_edge: int = OCR_MAX_LONG_EDGE,
     dark_threshold: float = OCR_DARK_THEME_THRESHOLD,
 ) -> Image.Image:
-    """Gorseli bellekte OCR icin hazirlar (gecici dosya olusturmaz)."""
+    """Gorseli bellekte OCR icin hazirlar (gecici dosya olusturmaz).
+
+    Alfa kanali yoksa once tek kanalli gri tonlamaya gecerek olcekleme maliyetini azaltir.
+    """
     validated = validate_image(image)
-    rgb = flatten_alpha_to_rgb(validated)
-    resized = resize_for_ocr(rgb, min_edge=min_edge, max_edge=max_edge)
-    gray = to_grayscale(resized)
-    normalized, _ = invert_if_dark(gray, threshold=dark_threshold)
+    has_alpha = validated.mode in ("RGBA", "LA") or (
+        validated.mode == "P" and "transparency" in validated.info
+    )
+    if has_alpha:
+        gray = flatten_alpha_to_rgb(validated).convert("L")
+    elif validated.mode == "L":
+        gray = validated
+    else:
+        gray = validated.convert("L")
+
+    width, height = gray.size
+    long_edge = max(width, height)
+    if long_edge > max_edge or long_edge < min_edge:
+        resized = resize_for_ocr(gray, min_edge=min_edge, max_edge=max_edge)
+    else:
+        resized = gray
+
+    normalized = (
+        ImageOps.invert(resized) if is_dark_theme(resized, threshold=dark_threshold) else resized
+    )
     return enhance_contrast_and_sharpen(normalized)
