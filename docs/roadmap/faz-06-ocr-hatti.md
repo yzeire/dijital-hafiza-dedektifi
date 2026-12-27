@@ -7,20 +7,20 @@ Türkçe/İngilizce ekran görüntülerinden metin okuyan, EasyOCR + Tesseract y
 ## TODO
 
 **Ön işleme (`app/services/ocr/preprocess.py`)**
-- [ ] Pillow: RGB/alfa temizliği, gri tonlama, otomatik kontrast, en uzun kenar ≤ 1600 px'e küçültme, < 600 px ise büyütme
-- [ ] Karanlık tema tespiti (ortalama parlaklık < eşik) → görseli ters çevir; keskinleştirme (hafif)
-- [ ] Ön işleme saf fonksiyon ve her adım ayrı test edilebilir
+- [x] Pillow: RGB/alfa temizliği, gri tonlama, otomatik kontrast, en uzun kenar ≤ 1600 px'e küçültme, < 600 px ise büyütme
+- [x] Karanlık tema tespiti (ortalama parlaklık < eşik) → görseli ters çevir; keskinleştirme (hafif)
+- [x] Ön işleme saf fonksiyon ve her adım ayrı test edilebilir
 
 **Motorlar (`app/services/ocr/`)**
-- [ ] `EasyOcrEngine(IOCREngine)`: `easyocr.Reader(['tr','en'], gpu=False)`, tembel yükleme, satırları okuma sırasına diz, güven skorunu 0–1 ortalaması
-- [ ] `TesseractEngine(IOCREngine)`: `pytesseract` `lang='tur+eng'`, `image_to_data` ile güven; `tesseract` bulunamazsa anlaşılır hata
-- [ ] `OcrService`: tercih edilen motor + otomatik yedek (birincil hata/çok düşük güvende ikinci motor); sonuç: metin, güven, motor, süre
-- [ ] Zaman aşımı (10 sn) ve boş sonuç durumu: `OcrResult(text='', confidence=0)` + uyarı bayrağı
+- [x] `EasyOcrEngine(IOCREngine)`: `easyocr.Reader(['tr','en'], gpu=False)`, tembel yükleme, satırları okuma sırasına diz, güven skorunu 0–1 ortalaması
+- [x] `TesseractEngine(IOCREngine)`: `pytesseract` `lang='tur+eng'`, `image_to_data` ile güven; `tesseract` bulunamazsa anlaşılır hata
+- [x] `OcrService`: tercih edilen motor + otomatik yedek (birincil hata/çok düşük güvende ikinci motor); sonuç: metin, güven, motor, süre
+- [x] Zaman aşımı (10 sn) ve boş sonuç durumu: `OcrResult(text='', confidence=0)` + uyarı bayrağı
 
 **Ölçüm ve test**
-- [ ] `tests/fixtures/ocr/`: Pillow ile **sentetik** ekran görüntüleri üret (Türkçe cümleler: 'Kadıköy'de uygun fiyatlı kafe', açık/koyu tema, küçük punto) + beklenen metin
-- [ ] `scripts/ocr_eval.py`: karakter doğruluğu (CER'den 1-CER) ve süre; hedef ≥ %88, < 4 sn (`slow` işaretli testler)
-- [ ] Hata durumları: bozuk görsel, tamamen boş görsel, çok büyük görsel
+- [x] `tests/fixtures/ocr/`: Pillow ile **sentetik** ekran görüntüleri üret (Türkçe cümleler: 'Kadıköy'de uygun fiyatlı kafe', açık/koyu tema, küçük punto) + beklenen metin
+- [x] `scripts/ocr_eval.py`: karakter doğruluğu (CER'den 1-CER) ve süre; hedef ≥ %88, < 4 sn (`slow` işaretli testler)
+- [x] Hata durumları: bozuk görsel, tamamen boş görsel, çok büyük görsel
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Görsel yalnızca bellekte işlenir/geçici dosya kullanılmaz; OCR çıktısı güvenilmez veri sayılır; Tesseract çağrısında shell kullanılmaz; loglara OCR metni yazılmaz.
@@ -29,10 +29,10 @@ Türkçe/İngilizce ekran görüntülerinden metin okuyan, EasyOCR + Tesseract y
 - **Front-End Tasarım Kalitesi:** UI yok; güven rozeti için eşikler (<%60 sarı, <%40 kırmızı) `config.py`'de tanımlı.
 
 ## Bitti sayılır (DoD)
-- [ ] Her iki motor `IOCREngine` ile çalışır, yedek mantığı testli
-- [ ] Sentetik sette ortalama doğruluk ≥ %88 (veya kayda geçmiş sapma ve ön işleme iyileştirme planı)
-- [ ] Ortalama süre < 4 sn
-- [ ] `ocr_eval.py` çıktısı `docs/PERF.md`'de
+- [x] Her iki motor `IOCREngine` ile çalışır, yedek mantığı testli
+- [x] Sentetik sette ortalama doğruluk ≥ %88 (veya kayda geçmiş sapma ve ön işleme iyileştirme planı)
+- [x] Ortalama süre < 4 sn
+- [x] `ocr_eval.py` çıktısı `docs/PERF.md`'de
 
 ## Git
 - Dal: `faz/06-ocr-hatti` · Issue/Milestone: "Faz 06 — OCR Hattı: Ön İşleme ve IOCREngine"
