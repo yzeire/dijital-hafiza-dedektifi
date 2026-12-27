@@ -30,6 +30,8 @@ from app.ui.components import (
 )
 from app.ui.messages import MSG_ITEM_DELETED, MSG_ITEM_UPDATED
 
+ARCHIVE_PAGE_SIZE: int = 10
+
 
 def _format_bytes(num_bytes: int) -> str:
     if num_bytes < 1024:
@@ -135,7 +137,7 @@ def _render_edit_panel(svc: ItemsService, item: MemoryItem, ocr_res: OcrResult |
             "Değişiklikleri Kaydet",
             type="primary",
             disabled=not changed,
-            use_container_width=True,
+            width="stretch",
             key=f"btn_save_edit_{item.id}",
         ):
             try:
@@ -155,9 +157,35 @@ def _render_edit_panel(svc: ItemsService, item: MemoryItem, ocr_res: OcrResult |
             except (ValidationError, StorageError) as exc:
                 st.error(str(exc))
     with b_cancel:
-        if st.button("Vazgeç", use_container_width=True, key=f"btn_cancel_edit_{item.id}"):
+        if st.button("Vazgeç", width="stretch", key=f"btn_cancel_edit_{item.id}"):
             st.session_state.pop("arch_editing_id", None)
             st.rerun()
+
+
+@st.fragment
+def _render_export_controls(total_count: int) -> None:
+    """Disa aktarma dosyalarini yalnizca kullanici istediginde (tembel) uretir."""
+    c_json, c_zip = st.columns(2)
+    with c_json:
+        st.download_button(
+            f"JSON Olarak Dışa Aktar ({total_count} kayıt)",
+            data=lambda: export_archive_json(DB_PATH).encode("utf-8"),
+            file_name=default_export_filename("json"),
+            mime="application/json",
+            width="stretch",
+            disabled=total_count == 0,
+            key="btn_dl_json",
+        )
+    with c_zip:
+        st.download_button(
+            "Görsellerle ZIP Dışa Aktar",
+            data=lambda: export_archive_zip_bytes(db_path=DB_PATH, uploads_dir=UPLOADS_DIR),
+            file_name=default_export_filename("zip"),
+            mime="application/zip",
+            width="stretch",
+            disabled=total_count == 0,
+            key="btn_dl_zip",
+        )
 
 
 def _render_privacy_and_export_section(svc: ItemsService, mode: str) -> None:
@@ -193,27 +221,7 @@ def _render_privacy_and_export_section(svc: ItemsService, mode: str) -> None:
             "indeksten kalıcı olarak silebilirsiniz (`VACUUM` ile)."
         )
 
-    c_json, c_zip = st.columns(2)
-    with c_json:
-        json_data = export_archive_json(DB_PATH)
-        st.download_button(
-            f"JSON Olarak Dışa Aktar ({total_count} kayıt)",
-            data=json_data.encode("utf-8"),
-            file_name=default_export_filename("json"),
-            mime="application/json",
-            use_container_width=True,
-            disabled=total_count == 0,
-        )
-    with c_zip:
-        zip_data = export_archive_zip_bytes(db_path=DB_PATH, uploads_dir=UPLOADS_DIR)
-        st.download_button(
-            "Görsellerle ZIP Dışa Aktar",
-            data=zip_data,
-            file_name=default_export_filename("zip"),
-            mime="application/zip",
-            use_container_width=True,
-            disabled=total_count == 0,
-        )
+    _render_export_controls(total_count)
 
     st.markdown(
         f'<div class="dhd-danger-zone">'
@@ -287,12 +295,19 @@ def render_archive_page() -> None:
         t for t in type_choices if t in ("screenshot", "note", "link")
     )
     selected_tags = (tag_lookup[selected_tag_label],) if selected_tag_label in tag_lookup else ()
+    active_filters = SearchFilters(types=safe_types, tags=selected_tags)
+    total_filtered = svc.count_items(filters=active_filters) if safe_types else 0
+    total_pages = max(1, (total_filtered + ARCHIVE_PAGE_SIZE - 1) // ARCHIVE_PAGE_SIZE)
+    current_page = max(1, min(int(st.session_state.get("arch_page_num", 1)), total_pages))
+    st.session_state["arch_page_num"] = current_page
+
     items = (
         svc.list_items(
-            filters=SearchFilters(types=safe_types, tags=selected_tags),
-            limit=100,
+            filters=active_filters,
+            limit=ARCHIVE_PAGE_SIZE,
+            offset=(current_page - 1) * ARCHIVE_PAGE_SIZE,
         )
-        if safe_types
+        if safe_types and total_filtered > 0
         else []
     )
 
@@ -314,17 +329,52 @@ def render_archive_page() -> None:
             st.session_state["arch_selected_id"] = items[0].id
 
         with col_list:
-            st.subheader(f"Kayıtlar ({len(items)})")
+            st.subheader(f"Kayıtlar ({total_filtered})")
             for item in items:
-                result_card(item)
+                thumb = svc.resolve_thumb_path(item)
+                if thumb is not None:
+                    c_th, c_cd = st.columns([0.24, 0.76], gap="small")
+                    with c_th:
+                        st.image(str(thumb), width="stretch")
+                    with c_cd:
+                        result_card(item)
+                else:
+                    result_card(item)
                 if st.button(
                     "Detayı Göster",
                     key=f"arch_sel_{item.id}",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     st.session_state["arch_selected_id"] = item.id
                     st.session_state.pop("arch_editing_id", None)
                     st.session_state.pop("arch_confirm_delete_id", None)
+
+            if total_pages > 1:
+                p_prev, p_info, p_next = st.columns([1, 1.5, 1])
+                with p_prev:
+                    if st.button(
+                        "← Önceki",
+                        disabled=current_page <= 1,
+                        key="btn_arch_prev",
+                        width="stretch",
+                    ):
+                        st.session_state["arch_page_num"] = current_page - 1
+                        st.rerun()
+                with p_info:
+                    st.markdown(
+                        f"<div style='text-align:center; padding-top:6px;'>"
+                        f"Sayfa {current_page} / {total_pages}</div>",
+                        unsafe_allow_html=True,
+                    )
+                with p_next:
+                    if st.button(
+                        "Sonraki →",
+                        disabled=current_page >= total_pages,
+                        key="btn_arch_next",
+                        width="stretch",
+                    ):
+                        st.session_state["arch_page_num"] = current_page + 1
+                        st.rerun()
 
         selected = next(
             (it for it in items if it.id == st.session_state["arch_selected_id"]),
@@ -396,7 +446,7 @@ def render_archive_page() -> None:
                 with act_edit:
                     if st.button(
                         "Düzenle",
-                        use_container_width=True,
+                        width="stretch",
                         key=f"btn_edit_{selected.id}",
                     ):
                         st.session_state["arch_editing_id"] = selected.id
@@ -405,7 +455,7 @@ def render_archive_page() -> None:
                 with act_del:
                     if st.button(
                         "Kaydı Sil",
-                        use_container_width=True,
+                        width="stretch",
                         key=f"btn_del_{selected.id}",
                     ):
                         st.session_state["arch_confirm_delete_id"] = selected.id
@@ -420,7 +470,7 @@ def render_archive_page() -> None:
                         if st.button(
                             "Evet, Kalıcı Sil",
                             type="primary",
-                            use_container_width=True,
+                            width="stretch",
                             key=f"btn_yes_del_{selected.id}",
                         ):
                             svc.delete_item(int(selected.id or 0))
@@ -431,7 +481,7 @@ def render_archive_page() -> None:
                     with c_no:
                         if st.button(
                             "Vazgeç",
-                            use_container_width=True,
+                            width="stretch",
                             key=f"btn_no_del_{selected.id}",
                         ):
                             st.session_state.pop("arch_confirm_delete_id", None)

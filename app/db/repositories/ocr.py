@@ -85,3 +85,31 @@ class OcrRepository:
             tuple(unique_ids),
         ).fetchall()
         return {int(r["item_id"]): str(r["extracted_text"]) for r in rows}
+
+    def get_results_for_items(
+        self,
+        conn: sqlite3.Connection,
+        item_ids: Sequence[int],
+    ) -> dict[int, OcrResult]:
+        """Verilen item_id listesinin tam OCR sonuclarini tek sorguda (N+1'siz) dondurur."""
+        unique_ids = list(dict.fromkeys(int(i) for i in item_ids))
+        if not unique_ids:
+            return {}
+        placeholders = ",".join("?" for _ in unique_ids)
+        rows = conn.execute(
+            f"""
+            SELECT item_id, extracted_text, confidence_score, ocr_engine, language_code
+            FROM ocr_extractions
+            WHERE item_id IN ({placeholders});
+            """,  # nosec B608  # noqa: S608
+            tuple(unique_ids),
+        ).fetchall()
+        return {
+            int(r["item_id"]): OcrResult(
+                text=str(r["extracted_text"]),
+                confidence=float(r["confidence_score"]),
+                engine=str(r["ocr_engine"]),
+                lang=str(r["language_code"]),
+            )
+            for r in rows
+        }

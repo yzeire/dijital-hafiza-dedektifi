@@ -19,4 +19,5 @@ pythonpath = ["."]
 testpaths = ["tests"]
 markers = [
     "slow: yavas calisan (model veya OCR yukleyen) testler",
+    "perf: performans butce regresyon testleri (butce asilirsa kirmizi)",
 ]

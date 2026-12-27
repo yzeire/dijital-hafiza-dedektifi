@@ -140,6 +140,9 @@ def reindex_all(
         if show_progress and total > 0:
             print(f"\r{_render_progress(total, total)}")
 
+        if indexed > 0:
+            conn.execute("ANALYZE;")
+
     return ReindexReport(
         total=total,
         indexed=indexed,

@@ -144,6 +144,8 @@ def seed_synthetic(count: int = 500, db_path: Path | str = DB_PATH) -> float:
                 ),
             )
 
+        conn.execute("ANALYZE;")
+
     return time.perf_counter() - start
 
 

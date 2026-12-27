@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from scipy.sparse import csr_matrix, hstack
-from sklearn.feature_extraction.text import TfidfVectorizer
+
+if TYPE_CHECKING:
+    from scipy.sparse import csr_matrix
+    from sklearn.feature_extraction.text import TfidfVectorizer
 
 from app.core.config import DB_PATH, HYBRID_SCORE_THRESHOLD
 from app.core.models import SearchFilters, SearchHit
@@ -33,6 +35,8 @@ def query_fts_bm25_scores(
     conn: sqlite3.Connection,
     query: str,
     candidate_id_set: set[int],
+    *,
+    limit: int = 200,
 ) -> dict[int, float]:
     """SQLite FTS5 bm25() skorlarini aday kume uzerinde min-max ile [0, 1]'e normalize eder."""
     fts_expr = sanitize_fts_query(query, strip_stopwords=True)
@@ -43,6 +47,7 @@ def query_fts_bm25_scores(
     match_expr = " OR ".join(
         f"{term}*" if len(term.strip('"')) >= 3 else term for term in fts_expr.split(" OR ")
     )
+    safe_limit = max(20, min(500, int(limit)))
 
     rows = conn.execute(
         """
@@ -50,9 +55,9 @@ def query_fts_bm25_scores(
         FROM memory_fts
         WHERE memory_fts MATCH ?
         ORDER BY rank ASC
-        LIMIT 500;
+        LIMIT ?;
         """,
-        (match_expr,),
+        (match_expr, safe_limit),
     ).fetchall()
 
     filtered: list[tuple[int, float]] = [
@@ -179,6 +184,9 @@ class TfidfSearchEngine:
             for r in rows
         ]
 
+        from scipy.sparse import hstack
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
         word_vec = TfidfVectorizer(
             analyzer="word",
             ngram_range=(1, 2),
@@ -218,6 +226,8 @@ class TfidfSearchEngine:
         return len(self._item_ids)
 
     def _transform_query(self, query: str) -> csr_matrix | None:
+        from scipy.sparse import hstack
+
         norm_q = normalize_tr(query)
         parts: list[Any] = []
         if self._word_vec is not None:
@@ -263,29 +273,39 @@ class TfidfSearchEngine:
 
             tfidf_scores: dict[int, float] = {}
             if q_vec is not None:
-                matched_ids: list[int] = []
-                row_indices: list[int] = []
-                for cid in candidate_ids:
-                    ridx = self._id_to_row.get(cid)
-                    if ridx is not None:
-                        matched_ids.append(cid)
-                        row_indices.append(ridx)
-                if row_indices:
-                    sub = self._matrix[row_indices]
-                    sims = (sub @ q_vec.T).toarray().ravel()
-                    for i, cid in enumerate(matched_ids):
-                        val = float(max(0.0, min(1.0, sims[i])))
-                        if val > 0.0:
-                            tfidf_scores[cid] = val
+                id_to_row = self._id_to_row
+                if len(candidate_ids) == len(self._item_ids) and all(
+                    cid in id_to_row for cid in candidate_ids
+                ):
+                    sims = (self._matrix @ q_vec.T).toarray().ravel()
+                    np.clip(sims, 0.0, 1.0, out=sims)
+                    nz = np.flatnonzero(sims > 0.0)
+                    for i in nz:
+                        tfidf_scores[self._item_ids[int(i)]] = float(sims[int(i)])
+                else:
+                    matched_ids: list[int] = []
+                    row_indices: list[int] = []
+                    for cid in candidate_ids:
+                        ridx = id_to_row.get(cid)
+                        if ridx is not None:
+                            matched_ids.append(cid)
+                            row_indices.append(ridx)
+                    if row_indices:
+                        sub = self._matrix[row_indices]
+                        sims = (sub @ q_vec.T).toarray().ravel()
+                        np.clip(sims, 0.0, 1.0, out=sims)
+                        nz = np.flatnonzero(sims > 0.0)
+                        for i in nz:
+                            tfidf_scores[matched_ids[int(i)]] = float(sims[int(i)])
 
-            fts_scores = query_fts_bm25_scores(conn, query, candidate_set)
+            fts_limit = max(100, (max(0, offset) + k) * 5)
+            fts_scores = query_fts_bm25_scores(conn, query, candidate_set, limit=fts_limit)
 
+            active_ids = tfidf_scores.keys() | fts_scores.keys()
             scored: list[tuple[float, str, int, float, float]] = []
-            for cid in candidate_ids:
+            for cid in active_ids:
                 tf_score = tfidf_scores.get(cid, 0.0)
                 lex_score = fts_scores.get(cid, 0.0)
-                if tf_score <= 0.0 and lex_score <= 0.0:
-                    continue
                 total = _TFIDF_WEIGHT * tf_score + _FTS_WEIGHT * lex_score
                 rec_date = candidate_dates.get(cid, "")
                 if date_hint is not None and date_hint[0] <= rec_date <= date_hint[1]:

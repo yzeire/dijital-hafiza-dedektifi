@@ -42,6 +42,8 @@ def run_migrations(
                 # executescript kendi commit'ini yaptiktan sonra PRAGMA guncellenir
                 conn.execute(f"PRAGMA user_version = {int(version)};")
             current_version = version
+        conn.execute("ANALYZE;")
+        conn.execute("PRAGMA optimize;")
         return current_version
     except sqlite3.Error as exc:
         raise StorageError(
