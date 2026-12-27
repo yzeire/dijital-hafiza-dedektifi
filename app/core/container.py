@@ -15,7 +15,7 @@ from app.services.embedding import ModelStatus, SentenceTransformerEmbedder
 from app.services.fakes import FakeEmbedder, FakeOCREngine
 from app.services.items_service import ItemsService
 from app.services.ocr import EasyOcrEngine, OcrService, TesseractEngine
-from app.services.search_fallback import LocalSearchEngine
+from app.services.search import HybridSearchEngine
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,10 @@ def build_container(
     else:
         embedder = FakeEmbedder()
 
-    search_engine: ISearchEngine = LocalSearchEngine(db_path=db_path)
+    search_engine: ISearchEngine = HybridSearchEngine(
+        db_path=db_path,
+        embedder=embedder if use_real_embedder else None,
+    )
 
     if use_real_ocr and use_real_embedder:
         mode = "real"
