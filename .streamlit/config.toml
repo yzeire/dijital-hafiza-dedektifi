@@ -10,10 +10,11 @@ maxUploadSize = 10
 gatherUsageStats = false
 
 [theme]
-primaryColor = "#D96B27"
-backgroundColor = "#F6F5FB"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1B1A2E"
+base = "dark"
+primaryColor = "#8A353E"
+backgroundColor = "#120C0D"
+secondaryBackgroundColor = "#1A1112"
+textColor = "#F4EBE4"
 font = "sans serif"
 
 [client]

@@ -1,4 +1,4 @@
-"""Dijital Hafiza Dedektifi — Cok sayfali Streamlit uygulama kabugu (Faz 05)."""
+"""Dijital Hafiza Dedektifi — Cok sayfali Noir Dedektif Streamlit kabugu."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from app.services.embedding import (  # noqa: E402
     ModelStatus,
     SentenceTransformerEmbedder,
 )
-from app.ui.components import model_status_badge_html, privacy_notice  # noqa: E402
+from app.ui.components import privacy_notice  # noqa: E402
 from app.ui.theme import inject_styles  # noqa: E402
 
 st.set_page_config(
@@ -32,55 +32,87 @@ st.set_page_config(
 inject_styles()
 container = get_container()
 
+home_page = st.Page(
+    "pages/home_page.py",
+    title="Ana Sayfa",
+    icon=":material/home:",
+    default=True,
+)
 search_page = st.Page(
     "pages/search_page.py",
     title="Ara",
     icon=":material/search:",
-    default=True,
 )
 add_page = st.Page(
     "pages/add_page.py",
     title="İçerik Ekle",
-    icon=":material/add_circle:",
+    icon=":material/add_box:",
 )
 archive_page = st.Page(
     "pages/archive_page.py",
     title="Arşiv & Gizlilik",
-    icon=":material/inventory_2:",
+    icon=":material/folder:",
 )
 
 nav_sections: dict[str, list[st.Page]] = {
-    "GEZİNME": [search_page, add_page, archive_page],
+    "GEZİNME": [home_page, search_page, add_page, archive_page],
 }
 if os.getenv("DHD_SHOW_GALLERY", "1") != "0":
     gallery_page = st.Page(
         "pages/_galeri.py",
         title="Bileşen Galerisi",
-        icon=":material/palette:",
+        icon=":material/grid_view:",
     )
     nav_sections["GELİŞTİRME"] = [gallery_page]
 
 st.session_state["_nav_pages"] = {
+    "home": home_page,
     "search": search_page,
     "add": add_page,
     "archive": archive_page,
 }
 
 with st.sidebar:
-    model_status = container.get_model_status()
     st.markdown(
-        f"""
+        """
         <div class="dhd-sidebar-brand">
-            <div class="dhd-sidebar-brand__title">🔎 {APP_TITLE}</div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <span class="dhd-badge dhd-badge--secondary">Yalnızca Yerel</span>
-                <span class="dhd-badge dhd-badge--muted">127.0.0.1</span>
-                {model_status_badge_html(model_status)}
-            </div>
+            <svg width="36" height="24" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+                <path d="M4 10 C18 2, 27 14, 32 16 C37 14, 46 2, 60 10
+                         C58 26, 46 36, 36 30 C33 28, 31 28, 28 30
+                         C18 36, 6 26, 4 10 Z"
+                      fill="#C98A86" fill-opacity="0.22"
+                      stroke="#DFC4BA" stroke-width="2.4"/>
+                <ellipse cx="20" cy="19" rx="7" ry="4" fill="#140D0E"/>
+                <ellipse cx="44" cy="19" rx="7" ry="4" fill="#140D0E"/>
+            </svg>
+            <div class="dhd-sidebar-brand__title">Dijital Hafıza<br/>Dedektifi</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+pg = st.navigation(nav_sections)
+
+with st.sidebar:
+    model_status = container.get_model_status()
+    total_count = container.items_service.count_items()
+    dot_cls = "dhd-dot-green" if model_status == ModelStatus.READY else "dhd-dot-amber"
+    status_label = "Hazır" if model_status == ModelStatus.READY else "Yedek (TF-IDF)"
+
+    st.markdown(
+        f"""
+        <div class="dhd-sidebar-status">
+            <div class="dhd-sidebar-status__line">
+                <span class="{dot_cls}"></span>
+                <strong>Model: {status_label}</strong>
+            </div>
+            <div class="dhd-sidebar-status__line">🗄️ SQLite • {total_count} kayıt</div>
+            <div class="dhd-sidebar-status__line">🖥️ 127.0.0.1 (Yalnızca Yerel)</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     if isinstance(container.embedder, SentenceTransformerEmbedder) and model_status in (
         ModelStatus.NOT_DOWNLOADED,
         ModelStatus.FAILED,
@@ -98,11 +130,6 @@ with st.sidebar:
                 except ModelNotReadyError as exc:
                     status.update(label=exc.user_message, state="error")
 
-pg = st.navigation(nav_sections)
-
-with st.sidebar:
     privacy_notice(compact=True)
-    total_count = container.items_service.count_items()
-    st.caption(f"SQLite 3 • {total_count} kayıt • Mod: {container.mode}")
 
 pg.run()

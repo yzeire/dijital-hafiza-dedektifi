@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from app.core.config import (
 )
 
 STYLES_PATH: Path = Path(__file__).resolve().parent / "styles.css"
+NOIR_BG_PATH: Path = Path(__file__).resolve().parent / "assets" / "noir_bg.jpg"
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,30 @@ def load_css() -> str:
     return STYLES_PATH.read_text(encoding="utf-8")
 
 
+@st.cache_data(max_entries=2)
+def _load_bg_data_uri(path_str: str) -> str:
+    """Yerel arka plan gorselini cevrimdisi data URI (base64) olarak hazirlar."""
+    bg_file = Path(path_str)
+    if not bg_file.exists():
+        return ""
+    encoded = base64.b64encode(bg_file.read_bytes()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
+
+
 def inject_styles() -> None:
-    """Tasarim token'larini ve temel stilleri aktif Streamlit sayfasina uygular."""
+    """Tasarim token'larini, temel stilleri ve yerel Noir arka plani uygular."""
     css = load_css()
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    bg_uri = _load_bg_data_uri(str(NOIR_BG_PATH))
+    bg_override = ""
+    if bg_uri:
+        bg_override = (
+            '\n[data-testid="stAppViewContainer"] {\n'
+            f"  background-image: linear-gradient(180deg, rgba(16, 10, 11, 0.36) 0%, "
+            f'rgba(14, 9, 10, 0.50) 100%), url("{bg_uri}") !important;\n'
+            "  background-size: cover !important;\n"
+            "  background-position: center center !important;\n"
+            "  background-attachment: fixed !important;\n"
+            "  background-repeat: no-repeat !important;\n"
+            "}\n"
+        )
+    st.markdown(f"<style>{css}{bg_override}</style>", unsafe_allow_html=True)
