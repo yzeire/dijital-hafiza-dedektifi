@@ -142,8 +142,14 @@ class ItemsService:
         record_date: str | None = None,
         tags: Sequence[str] = (),
         ocr_text_override: str | None = None,
+        ocr_result: OcrResult | None = None,
     ) -> MemoryItem:
-        """Gorseli guvenle kaydeder, OCR ve embedding ile indeksler."""
+        """Gorseli guvenle kaydeder, OCR ve embedding ile indeksler.
+
+        Onizlemede zaten OCR calistirildiysa `ocr_result` verilerek tekrar OCR
+        calismasi engellenir; kullanici metni duzenlediyse `ocr_text_override`
+        uzerinden guncellenir.
+        """
         rec_date = record_date or _today_iso()
         clean_title, _, clean_note, rec_date = _validate_common_fields(
             title, "", user_note, rec_date
@@ -156,14 +162,20 @@ class ItemsService:
         )
         now = _now_iso()
         try:
-            with Image.open(BytesIO(image_bytes)) as img:
-                ocr_res = self._ocr_engine.extract(img)
+            if ocr_result is not None:
+                ocr_res = ocr_result
+            else:
+                with Image.open(BytesIO(image_bytes)) as img:
+                    ocr_res = self._ocr_engine.extract(img)
             if ocr_text_override is not None:
                 ocr_res = OcrResult(
                     text=ocr_text_override.strip(),
                     confidence=ocr_res.confidence,
                     engine=ocr_res.engine,
                     lang=ocr_res.lang,
+                    duration_ms=ocr_res.duration_ms,
+                    low_confidence=ocr_res.low_confidence,
+                    warning=ocr_res.warning,
                 )
             with db_session(self._db_path) as conn:
                 item_id = self._items.create(
