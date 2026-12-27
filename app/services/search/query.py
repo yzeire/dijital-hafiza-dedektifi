@@ -12,6 +12,8 @@ from app.core.text import normalize_tr
 from app.db.fts import sanitize_fts_query as _base_sanitize_fts_query
 
 MIN_QUERY_LENGTH: int = 2
+MAX_QUERY_LENGTH: int = 500
+MAX_FTS_TOKENS: int = 32
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 # Sozcuksel skorda (FTS5) zayiflatilacak/cikarilacak Turkce baglayici sozcukler
@@ -88,16 +90,17 @@ def is_valid_query(query: str) -> bool:
 def extract_lexical_tokens(query: str, *, strip_stopwords: bool = True) -> list[str]:
     """Sorgudan FTS5 ve snippet icin temizlenmis terimleri cikarir.
 
+    Cok uzun sorgular MAX_QUERY_LENGTH ile, terim sayisi MAX_FTS_TOKENS ile sinirlanir.
     Stop-word'ler cikarildiktan sonra hic terim kalmazsa orijinal terimlere doner.
     """
-    normalized = normalize_tr(query)
+    normalized = normalize_tr(query[:MAX_QUERY_LENGTH])
     tokens = [t for t in _TOKEN_RE.findall(normalized) if len(t) >= MIN_QUERY_LENGTH]
     if not tokens:
         return []
     if not strip_stopwords:
-        return list(dict.fromkeys(tokens))
+        return list(dict.fromkeys(tokens))[:MAX_FTS_TOKENS]
     meaningful = [t for t in tokens if t not in TURKISH_STOP_WORDS]
-    return list(dict.fromkeys(meaningful or tokens))
+    return list(dict.fromkeys(meaningful or tokens))[:MAX_FTS_TOKENS]
 
 
 def sanitize_fts_query(query: str, *, strip_stopwords: bool = True) -> str:
