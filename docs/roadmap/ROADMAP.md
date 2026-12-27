@@ -11,7 +11,7 @@
 | 04 | [CRUD Katmanı ve Güvenli Dosya Depolama](faz-04-crud-dosya.md) | Gün 5–6 | Melike | ✅ Tamam |
 | 05 | [Streamlit İskeleti, Tema ve İçerik Ekleme Ekranı](faz-05-arayuz-iskelet.md) | Gün 5–8 | Melike | ✅ Tamam |
 | 06 | [OCR Hattı: Ön İşleme ve IOCREngine](faz-06-ocr-hatti.md) | Gün 3–8 | Beyza | ✅ Tamam |
-| 07 | [Canlı OCR Önizleme ve Bağlantı Özeti](faz-07-ocr-onizleme-link.md) | Gün 8–9 | Beyza | ⬜ Bekliyor |
+| 07 | [Canlı OCR Önizleme ve Bağlantı Özeti](faz-07-ocr-onizleme-link.md) | Gün 8–9 | Beyza | ✅ Tamam |
 | 08 | [Embedding Servisi ve İndeksleme](faz-08-embedding.md) | Gün 8–11 | Beyza | ⬜ Bekliyor |
 | 09 | [Hibrit Arama Motoru ve TF-IDF Yedek](faz-09-hibrit-arama.md) | Gün 11–14 | Beyza | ⬜ Bekliyor |
 | 10 | [Arama Arayüzü, Sonuç Kartları, Filtreler ve Detay](faz-10-arama-arayuzu.md) | Gün 9–15 | Melike | ✅ Tamam |
@@ -21,7 +21,7 @@
 | 14 | [UX ve Front-End Tasarım Cilası](faz-14-ux-frontend-cila.md) | Gün 19–20 | Melike | ✅ Tamam |
 | 15 | [Değerlendirme, Pilot Test, Dokümantasyon ve v1.0 Teslim](faz-15-degerlendirme-teslim.md) | Gün 19–21 | Beyza | ⬜ Bekliyor |
 
-**Aktif faz:** Faz 07 · **Son güncelleme:** 2026-12-27
+**Aktif faz:** Faz 08 · **Son güncelleme:** 2026-12-27
 
 ## Kilometre taşları
 - **Gün 2:** Faz 02 sonu — onaylı tasarım sistemi + servis sözleşmeleri (rapor Aşama 0)
@@ -40,7 +40,7 @@
 | Aşama 5 — gizlilik, dışa aktarma, silme, optimizasyon | 11, 12 |
 | Aşama 6 — testler, SUS pilot, dokümantasyon, teslim | 13, 14, 15 |
 
-İş bölümü (eşit): Beyza (8 faz — kalan 7): 01, 06, 07, 08, 09, 12, 13, 15 · Melike (7 faz): 02, 03, 04, 05, 10, 11, 14.
+İş bölümü (eşit): Beyza (8 faz — kalan 5): 01, 06, 07, 08, 09, 12, 13, 15 · Melike (7 faz — tamamlandı): 02, 03, 04, 05, 10, 11, 14.
 Bağımlılık notu: Faz 05 ve 06 sahte (fake) servislerle bağımsız ilerleyebilir (Faz 02 sözleşmeleri sayesinde).
 
 ## Her fazın standart bölümleri

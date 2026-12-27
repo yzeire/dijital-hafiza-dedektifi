@@ -7,19 +7,19 @@
 ## TODO
 
 **Servis (`app/services/embedding.py`)**
-- [ ] `SentenceTransformerEmbedder(IEmbedder)`: `paraphrase-multilingual-MiniLM-L12-v2`, `revision` sabitle (hash'i `docs/TECH-STACK.md`'ye yaz), CPU
-- [ ] `embed(texts)`: toplu (`batch_size=32`), `float32`, **L2-normalize**, boyut = 384 doğrulaması
-- [ ] `build_index_text(item)`: başlık + kullanıcı notu + bağlantı özeti + OCR metni (uzunluk sınırı; `normalize_tr` değil — model ham metni sever, normalizasyon yalnızca FTS/TF-IDF için)
-- [ ] `text_hash` (SHA-256): değişmemişse yeniden embed etme
-- [ ] Model durumları: `NOT_DOWNLOADED / LOADING / READY / FAILED`; ilk indirme için kullanıcı bilgilendirme akışı; indirme sonrası çevrimdışı mod doğrulaması
+- [x] `SentenceTransformerEmbedder(IEmbedder)`: `paraphrase-multilingual-MiniLM-L12-v2`, `revision` sabitle (hash'i `docs/TECH-STACK.md`'ye yaz), CPU
+- [x] `embed(texts)`: toplu (`batch_size=32`), `float32`, **L2-normalize**, boyut = 384 doğrulaması
+- [x] `build_index_text(item)`: başlık + kullanıcı notu + bağlantı özeti + OCR metni (uzunluk sınırı; `normalize_tr` değil — model ham metni sever, normalizasyon yalnızca FTS/TF-IDF için)
+- [x] `text_hash` (SHA-256): değişmemişse yeniden embed etme
+- [x] Model durumları: `NOT_DOWNLOADED / LOADING / READY / FAILED`; ilk indirme için kullanıcı bilgilendirme akışı; indirme sonrası çevrimdışı mod doğrulaması
 
 **Depolama ve bağlama**
-- [ ] `EmbeddingRepository.upsert(item_id, model_name, vec)`: `np.float32.tobytes()` ↔ `frombuffer`
-- [ ] `items_service` kaydetme/güncelleme/silme akışına embedding adımını bağla (aynı işlem veya hata olursa kayıt TF-IDF için işaretlenir)
-- [ ] `scripts/reindex_all.py`: tüm kayıtları (yeniden) indeksler, ilerleme çubuğu
+- [x] `EmbeddingRepository.upsert(item_id, model_name, vec)`: `np.float32.tobytes()` ↔ `frombuffer`
+- [x] `items_service` kaydetme/güncelleme/silme akışına embedding adımını bağla (aynı işlem veya hata olursa kayıt TF-IDF için işaretlenir)
+- [x] `scripts/reindex_all.py`: tüm kayıtları (yeniden) indeksler, ilerleme çubuğu
 
 **Test**
-- [ ] Boyut=384, norm≈1, aynı metin→aynı vektör, Türkçe benzer cümleler > alakasız cümleler (kafe/restoran vs ders notu), `text_hash` atlaması, BLOB gidiş-dönüş
+- [x] Boyut=384, norm≈1, aynı metin→aynı vektör, Türkçe benzer cümleler > alakasız cümleler (kafe/restoran vs ders notu), `text_hash` atlaması, BLOB gidiş-dönüş
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Model yalnızca resmi kaynaktan sabit revizyonla indirilir; `trust_remote_code=False`; indirme sonrası `HF_HUB_OFFLINE=1`; BLOB boyutu doğrulanır (bozuk veri → yeniden indeksle).
@@ -28,10 +28,10 @@
 - **Front-End Tasarım Kalitesi:** Model durum rozeti (Hazır / Hazırlanıyor / Yedek mod) bileşeni; token renkleriyle.
 
 ## Bitti sayılır (DoD)
-- [ ] Gerçek model ile test geçiyor (`slow` işaretli)
-- [ ] Kayıt eklenince embedding oluşuyor, güncellemede yenileniyor
-- [ ] `reindex_all.py` çalışıyor
-- [ ] Revizyon hash'i kayıtlı
+- [x] Gerçek model ile test geçiyor (`slow` işaretli)
+- [x] Kayıt eklenince embedding oluşuyor, güncellemede yenileniyor
+- [x] `reindex_all.py` çalışıyor
+- [x] Revizyon hash'i kayıtlı
 
 ## Git
 - Dal: `faz/08-embedding` · Issue/Milestone: "Faz 08 — Embedding Servisi ve İndeksleme"

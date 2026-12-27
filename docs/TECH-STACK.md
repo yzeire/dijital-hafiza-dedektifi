@@ -38,8 +38,9 @@ Kurulum notu: CUDA paketleri GB'larca yer kaplar; CPU torch ile kur:
 | playwright (isteğe bağlı) | son kararlı | UI ekran görüntüsü doğrulaması (yalnızca dev) |
 
 ## Model
-- `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384-D, 50+ dil). İlk indirmede **commit hash'ini** bu dosyaya
-  yaz ve `revision=` ile sabitle (Faz 8). Sonrasında çevrimdışı çalışır.
+- `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384-D, 50+ dil).
+  - Sabitlenen revizyon (`revision=`): `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` (Faz 08 — `app/core/config.py`: `EMBEDDING_MODEL_REVISION`).
+  - `trust_remote_code=False`, CPU yürütme; ilk indirme sonrası `HF_HUB_OFFLINE=1` ile tamamen çevrimdışı çalışır.
 - Hibrit skor: `0.75 × kosinüs + 0.25 × normalize(BM25/FTS5)`; eşik `app/core/config.py`'de ayarlanabilir.
 
 ## Bilinçli olarak seçilmeyenler

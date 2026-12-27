@@ -68,3 +68,18 @@ def similarity_pill_html(score: float) -> str:
     else:
         variant = "dhd-badge--muted"
     return f'<span class="dhd-badge {variant}">%{pct} Eşleşme</span>'
+
+
+_MODEL_STATUS_META: dict[str, tuple[str, str]] = {
+    "READY": ("✓ Model: Hazır", "dhd-badge--secondary"),
+    "LOADING": ("⏳ Model: Hazırlanıyor", "dhd-badge--primary"),
+    "NOT_DOWNLOADED": ("⚠ Model: Yedek mod", "dhd-badge--warning"),
+    "FAILED": ("⚠ Model: Yedek mod", "dhd-badge--danger"),
+}
+
+
+def model_status_badge_html(status: str) -> str:
+    """Yerel embedding modelinin durumunu token renkleriyle rozet olarak dondurur."""
+    key = str(status).upper()
+    label, variant = _MODEL_STATUS_META.get(key, ("⚠ Model: Yedek mod", "dhd-badge--muted"))
+    return f'<span class="dhd-badge {variant}">{html.escape(label, quote=True)}</span>'
