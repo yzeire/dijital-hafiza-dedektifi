@@ -37,7 +37,10 @@ OCR_FALLBACK_CONFIDENCE_THRESHOLD: float = 0.40
 
 # Embedding ve hibrit arama ayarları
 EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_MODEL_REVISION: str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
 EMBEDDING_DIM: int = 384
+EMBEDDING_BATCH_SIZE: int = 32
+EMBEDDING_MAX_TEXT_CHARS: int = 2000
 HYBRID_SEMANTIC_WEIGHT: float = 0.75
 HYBRID_LEXICAL_WEIGHT: float = 0.25
 HYBRID_SCORE_THRESHOLD: float = 0.15
