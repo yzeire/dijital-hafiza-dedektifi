@@ -29,8 +29,8 @@
 - **Gün 21 (v1.0.0):** Faz 15 sonu — ölçümler, belgeler, yayın (rapor Aşama 6)
 
 ## İş bölümü (eşit)
-- **Beyza Betül Demir (8 faz — kalan 7):** 01, 06, 07, 08, 09, 12, 13, 15
-- **Melike Sude Tekin (7 faz):** 02, 03, 04, 05, 10, 11, 14
+- **Beyza Betül Demir (8 faz — kalan 5):** 01, 06, 07, 08, 09, 12, 13, 15
+- **Melike Sude Tekin (7 faz — tamamlandı):** 02, 03, 04, 05, 10, 11, 14
 
 ## Teknoloji
 Kesin sürümler: [docs/TECH-STACK.md](docs/TECH-STACK.md). Kapsam dışı: [AGENTS.md](AGENTS.md) §4.

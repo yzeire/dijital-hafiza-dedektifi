@@ -40,7 +40,7 @@
 | Aşama 5 — gizlilik, dışa aktarma, silme, optimizasyon | 11, 12 |
 | Aşama 6 — testler, SUS pilot, dokümantasyon, teslim | 13, 14, 15 |
 
-İş bölümü (eşit): Beyza (8 faz — kalan 7): 01, 06, 07, 08, 09, 12, 13, 15 · Melike (7 faz): 02, 03, 04, 05, 10, 11, 14.
+İş bölümü (eşit): Beyza (8 faz — kalan 5): 01, 06, 07, 08, 09, 12, 13, 15 · Melike (7 faz — tamamlandı): 02, 03, 04, 05, 10, 11, 14.
 Bağımlılık notu: Faz 05 ve 06 sahte (fake) servislerle bağımsız ilerleyebilir (Faz 02 sözleşmeleri sayesinde).
 
 ## Her fazın standart bölümleri
