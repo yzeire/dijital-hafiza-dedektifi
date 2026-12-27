@@ -57,3 +57,4 @@ class SearchHit:
     semantic: float
     lexical: float
     snippet: str
+    matched_in: str = ""

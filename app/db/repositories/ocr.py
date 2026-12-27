@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 
 from app.core.models import OcrResult
 
@@ -64,3 +65,23 @@ class OcrRepository:
             engine=str(row["ocr_engine"]),
             lang=str(row["language_code"]),
         )
+
+    def get_texts_for_items(
+        self,
+        conn: sqlite3.Connection,
+        item_ids: Sequence[int],
+    ) -> dict[int, str]:
+        """Verilen item_id listesinin OCR metinlerini tek sorguda dondurur."""
+        unique_ids = list(dict.fromkeys(int(i) for i in item_ids))
+        if not unique_ids:
+            return {}
+        placeholders = ",".join("?" for _ in unique_ids)
+        rows = conn.execute(
+            f"""
+            SELECT item_id, extracted_text
+            FROM ocr_extractions
+            WHERE item_id IN ({placeholders});
+            """,  # nosec B608  # noqa: S608
+            tuple(unique_ids),
+        ).fetchall()
+        return {int(r["item_id"]): str(r["extracted_text"]) for r in rows}

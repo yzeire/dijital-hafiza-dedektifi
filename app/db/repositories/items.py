@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 from typing import Any
 
 from app.core.models import ItemType, MemoryItem, SearchFilters
@@ -149,6 +150,41 @@ class ItemRepository:
             tuple(params),
         ).fetchone()
         return int(row["cnt"]) if row is not None else 0
+
+    def list_candidate_ids(
+        self,
+        conn: sqlite3.Connection,
+        filters: SearchFilters | None = None,
+    ) -> list[tuple[int, str]]:
+        """On filtreyi SQL'de uygulayarak (item_id, record_date) aday ciftlerini dondurur."""
+        filter_sql, params = _build_filter_sql(filters)
+        rows = conn.execute(
+            f"""
+            SELECT DISTINCT m.id, m.record_date
+            FROM memory_items AS m
+            {filter_sql}
+            ORDER BY m.id ASC;
+            """,  # nosec B608 - filter_sql yalniz ? yer tutuculari icerir  # noqa: S608
+            tuple(params),
+        ).fetchall()
+        return [(int(r["id"]), str(r["record_date"])) for r in rows]
+
+    def get_many(
+        self,
+        conn: sqlite3.Connection,
+        item_ids: Sequence[int],
+    ) -> dict[int, MemoryItem]:
+        """Verilen item_id listesi icin kayitlari etiketleriyle tek seferde (N+1'siz) yukler."""
+        unique_ids = list(dict.fromkeys(int(i) for i in item_ids))
+        if not unique_ids:
+            return {}
+        placeholders = ",".join("?" for _ in unique_ids)
+        rows = conn.execute(
+            f"SELECT * FROM memory_items WHERE id IN ({placeholders});",  # nosec B608  # noqa: S608
+            tuple(unique_ids),
+        ).fetchall()
+        tags_map = self._tag_repo.get_tags_for_items(conn, unique_ids)
+        return {int(r["id"]): _row_to_item(r, tags_map.get(int(r["id"]), ())) for r in rows}
 
     def update(
         self,

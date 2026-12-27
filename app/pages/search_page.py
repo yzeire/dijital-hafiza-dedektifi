@@ -9,6 +9,7 @@ import streamlit as st
 
 from app.core.container import get_container
 from app.core.models import ItemType, SearchFilters, SearchHit
+from app.services.search import HybridSearchEngine
 from app.ui.components import (
     empty_state,
     page_header,
@@ -305,10 +306,17 @@ def render_search_page() -> None:
 
     t0 = time.perf_counter()
     with st.spinner("Yerel hafızada aranıyor..."):
-        hits = container.search_engine.search(active_query, filters=filters, k=100)
+        engine = container.search_engine
+        if isinstance(engine, HybridSearchEngine):
+            req_mode = "tfidf" if search_mode == "Hızlı (Kelime)" else "auto"
+            hits = engine.search(active_query, filters=filters, k=100, mode=req_mode)
+            active_mode_label = engine.last_mode
+        else:
+            hits = engine.search(active_query, filters=filters, k=100)
+            active_mode_label = search_mode
     elapsed = time.perf_counter() - t0
 
-    summary = _format_filter_summary(filters, search_mode)
+    summary = _format_filter_summary(filters, active_mode_label)
     st.caption(f"**{len(hits)} sonuç** · {elapsed:.2f} sn • {summary}")
 
     if not hits:
