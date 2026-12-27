@@ -83,7 +83,7 @@ class VectorIndex:
             expected_dim=self._expected_dim,
         )
         self._item_ids = valid_ids
-        self._matrix = matrix
+        self._matrix = np.ascontiguousarray(matrix, dtype=np.float32)
         self._id_to_row = {item_id: idx for idx, item_id in enumerate(valid_ids)}
         self._loaded_version = self._version
         self._db_signature = sig
@@ -94,20 +94,43 @@ class VectorIndex:
         conn: sqlite3.Connection,
         query_vector: NDArray[np.float32],
         candidate_ids: Sequence[int],
+        *,
+        top_k: int | None = None,
+        assume_loaded: bool = False,
     ) -> dict[int, float]:
-        """Yalnizca aday item_id'ler icin kosinus benzerligi (matris @ q) hesaplar."""
-        if self.ensure_loaded(conn) == 0 or not candidate_ids:
+        """Yalnizca aday item_id'ler icin kosinus benzerligi (matris @ q) hesaplar.
+
+        `top_k` verilirse aday kume icinden yalnizca en yuksek `top_k` skoru
+        O(N) `np.argpartition` ile dilimleyip dondurur.
+        """
+        if not candidate_ids:
+            return {}
+        if not assume_loaded:
+            if self.ensure_loaded(conn) == 0:
+                return {}
+        elif not self._item_ids:
             return {}
 
-        q = np.asarray(query_vector, dtype=np.float32).reshape(-1)
+        q = np.ascontiguousarray(query_vector, dtype=np.float32).reshape(-1)
         if q.shape[0] != self._expected_dim:
             raise ValueError(
                 f"Sorgu vektor boyutu hatali: beklenen {self._expected_dim}, gelen {q.shape[0]}"
             )
 
+        id_to_row = self._id_to_row
+        total_loaded = len(self._item_ids)
+
+        # Hizli yol: tum yuklu kayitlar aday kume icindeyse kopyasiz dogrudan BLAS carpimi
+        if len(candidate_ids) == total_loaded and all(cid in id_to_row for cid in candidate_ids):
+            sims = self._matrix @ q
+            np.clip(sims, 0.0, 1.0, out=sims)
+            if top_k is not None and 0 < top_k < total_loaded:
+                top_idx = np.argpartition(sims, -top_k)[-top_k:]
+                return {self._item_ids[int(i)]: float(sims[int(i)]) for i in top_idx}
+            return dict(zip(self._item_ids, sims.tolist(), strict=True))
+
         matched_ids: list[int] = []
         row_indices: list[int] = []
-        id_to_row = self._id_to_row
         for cid in candidate_ids:
             row_idx = id_to_row.get(cid)
             if row_idx is not None:
@@ -117,14 +140,11 @@ class VectorIndex:
         if not row_indices:
             return {}
 
-        # Tum adaylar tam indeksle eslesiyorsa kopyasiz dogrudan matris carpimi
-        if len(row_indices) == len(self._item_ids):
-            sims = self._matrix @ q
-            return {
-                self._item_ids[idx]: float(max(0.0, min(1.0, sims[idx])))
-                for idx in range(len(self._item_ids))
-            }
-
         idx_arr = np.asarray(row_indices, dtype=np.intp)
         sims = self._matrix[idx_arr] @ q
-        return {matched_ids[i]: float(max(0.0, min(1.0, sims[i]))) for i in range(len(matched_ids))}
+        np.clip(sims, 0.0, 1.0, out=sims)
+        n_matched = len(matched_ids)
+        if top_k is not None and 0 < top_k < n_matched:
+            top_idx = np.argpartition(sims, -top_k)[-top_k:]
+            return {matched_ids[int(i)]: float(sims[int(i)]) for i in top_idx}
+        return dict(zip(matched_ids, sims.tolist(), strict=True))

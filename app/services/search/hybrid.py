@@ -137,16 +137,25 @@ class HybridSearchEngine:
             candidate_dates = dict(candidates)
             candidate_set = set(candidate_ids)
 
-            sem_scores = self._vector_index.score_candidates(conn, q_vec, candidate_ids)
+            slice_limit = max(150, (max(0, offset) + k) * 5)
+            sem_top_k = slice_limit if len(candidate_ids) > slice_limit else None
+            sem_scores = self._vector_index.score_candidates(
+                conn,
+                q_vec,
+                candidate_ids,
+                top_k=sem_top_k,
+                assume_loaded=True,
+            )
             if not sem_scores:
                 self._last_mode = MODE_LABEL_TFIDF
                 return self._tfidf.search(query, filters=filters, k=k, offset=offset)
 
-            fts_scores = query_fts_bm25_scores(conn, query, candidate_set)
+            fts_scores = query_fts_bm25_scores(conn, query, candidate_set, limit=slice_limit)
             self._last_mode = MODE_LABEL_HYBRID
 
+            active_ids = sem_scores.keys() | fts_scores.keys()
             scored: list[tuple[float, str, int, float, float]] = []
-            for cid in candidate_ids:
+            for cid in active_ids:
                 sem = sem_scores.get(cid, 0.0)
                 lex = fts_scores.get(cid, 0.0)
                 total = self._semantic_weight * sem + self._lexical_weight * lex

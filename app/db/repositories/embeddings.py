@@ -182,7 +182,7 @@ class EmbeddingRepository:
         if not valid_vecs:
             return [], np.empty((0, expected_dim), dtype=np.float32), corrupt_ids
 
-        matrix = np.vstack(valid_vecs).astype(np.float32, copy=False)
+        matrix = np.ascontiguousarray(np.vstack(valid_vecs), dtype=np.float32)
         return valid_ids, matrix, corrupt_ids
 
     def delete_by_item_id(self, conn: sqlite3.Connection, item_id: int) -> None:

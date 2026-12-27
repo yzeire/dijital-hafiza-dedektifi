@@ -322,10 +322,20 @@ class ItemsService:
         with db_session(self._db_path) as conn:
             return self._items.count(conn, filters=filters)
 
+    def count_by_type(self) -> dict[str, int]:
+        """Tum icerik turlerinin kayit sayilarini tek sorguda dondurur."""
+        with db_session(self._db_path) as conn:
+            return self._items.count_by_type(conn)
+
     def get_ocr_result(self, item_id: int) -> OcrResult | None:
         """Kayda ait OCR ciktisini dondurur."""
         with db_session(self._db_path) as conn:
             return self._ocr.get_by_item_id(conn, item_id)
+
+    def get_ocr_results_for_items(self, item_ids: Sequence[int]) -> dict[int, OcrResult]:
+        """Verilen kayit ID'lerinin OCR sonuclarini tek sorguda (N+1'siz) dondurur."""
+        with db_session(self._db_path) as conn:
+            return self._ocr.get_results_for_items(conn, item_ids)
 
     def list_tag_counts(self) -> list[tuple[str, int]]:
         """Tum etiketleri kullanim sayisiyla birlikte dondurur."""

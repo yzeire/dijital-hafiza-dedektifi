@@ -120,9 +120,10 @@ class ItemRepository:
     ) -> list[MemoryItem]:
         """Filtrelere gore kayitlari sayfali ve N+1 olmadan listeler."""
         filter_sql, params = _build_filter_sql(filters)
+        distinct_kw = "DISTINCT " if (filters is not None and filters.tags) else ""
         rows = conn.execute(
             f"""
-            SELECT DISTINCT m.*
+            SELECT {distinct_kw}m.*
             FROM memory_items AS m
             {filter_sql}
             ORDER BY m.record_date DESC, m.id DESC
@@ -141,15 +142,28 @@ class ItemRepository:
     ) -> int:
         """Filtrelere uyan toplam kayit sayisini tek sorguda dondurur."""
         filter_sql, params = _build_filter_sql(filters)
+        count_expr = (
+            "COUNT(DISTINCT m.id)" if (filters is not None and filters.tags) else "COUNT(*)"
+        )
         row = conn.execute(
             f"""
-            SELECT COUNT(DISTINCT m.id) AS cnt
+            SELECT {count_expr} AS cnt
             FROM memory_items AS m
             {filter_sql};
             """,  # nosec B608 - filter_sql yalniz ? yer tutuculari icerir  # noqa: S608
             tuple(params),
         ).fetchone()
         return int(row["cnt"]) if row is not None else 0
+
+    def count_by_type(self, conn: sqlite3.Connection) -> dict[str, int]:
+        """Tum icerik turleri icin kayit sayilarini tek GROUP BY sorgusunda dondurur."""
+        rows = conn.execute(
+            "SELECT item_type, COUNT(*) AS cnt FROM memory_items GROUP BY item_type;"
+        ).fetchall()
+        counts = {"screenshot": 0, "note": 0, "link": 0}
+        for row in rows:
+            counts[str(row["item_type"])] = int(row["cnt"])
+        return counts
 
     def list_candidate_ids(
         self,
@@ -158,9 +172,10 @@ class ItemRepository:
     ) -> list[tuple[int, str]]:
         """On filtreyi SQL'de uygulayarak (item_id, record_date) aday ciftlerini dondurur."""
         filter_sql, params = _build_filter_sql(filters)
+        distinct_kw = "DISTINCT " if (filters is not None and filters.tags) else ""
         rows = conn.execute(
             f"""
-            SELECT DISTINCT m.id, m.record_date
+            SELECT {distinct_kw}m.id, m.record_date
             FROM memory_items AS m
             {filter_sql}
             ORDER BY m.id ASC;
