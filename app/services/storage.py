@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import os
 import uuid
 from io import BytesIO
 from pathlib import Path
@@ -26,13 +28,27 @@ _FORMAT_TO_EXT: dict[str, str] = {
 }
 
 
+def ensure_private_dir(directory: Path) -> Path:
+    """Klasoru olusturur ve POSIX sistemlerde yalnizca kullaniciya (0o700) kisitlar."""
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        with contextlib.suppress(OSError):
+            os.chmod(directory, 0o700)
+    return directory
+
+
 def safe_path(base_dir: Path, relative_or_name: str) -> Path:
-    """Hedef yolun base_dir disina cikmadigini (path traversal) dogrular."""
+    """Hedef yolun base_dir disina cikmadigini ve sembolik bag olmadigini dogrular."""
     if not relative_or_name or "\x00" in relative_or_name:
         raise ValidationError(ERR_PATH_TRAVERSAL)
     base_resolved = base_dir.resolve()
-    target = (base_resolved / relative_or_name).resolve()
+    raw_candidate = base_resolved / relative_or_name
+    if raw_candidate.is_symlink():
+        raise ValidationError(ERR_PATH_TRAVERSAL)
+    target = raw_candidate.resolve()
     if not target.is_relative_to(base_resolved) or target == base_resolved:
+        raise ValidationError(ERR_PATH_TRAVERSAL)
+    if target.is_symlink():
         raise ValidationError(ERR_PATH_TRAVERSAL)
     return target
 
@@ -91,8 +107,8 @@ def save_image(
     ext = _FORMAT_TO_EXT[fmt]
     file_name = f"{uuid.uuid4().hex}.{ext}"
 
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-    thumbs_dir.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(uploads_dir)
+    ensure_private_dir(thumbs_dir)
 
     upload_path = safe_path(uploads_dir, file_name)
     thumb_path = safe_path(thumbs_dir, file_name)

@@ -8,15 +8,18 @@ import sqlite3
 from app.core.text import normalize_tr
 
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+MAX_FTS_QUERY_LENGTH: int = 500
+MAX_FTS_TOKENS: int = 32
 
 
 def sanitize_fts_query(query: str) -> str:
     """Kullanici sorgusunu FTS5 MATCH sozdizimi icin guvenli hale getirir.
 
-    Ozel FTS5 operatorleri (*, OR, AND, NEAR, tirnaklar) etkisizlestirilir.
+    Ozel FTS5 operatorleri (*, OR, AND, NEAR, tirnaklar) etkisizlestirilir;
+    cok uzun sorgular sinirlanir.
     """
-    normalized = normalize_tr(query)
-    tokens = _TOKEN_RE.findall(normalized)
+    normalized = normalize_tr(query[:MAX_FTS_QUERY_LENGTH])
+    tokens = _TOKEN_RE.findall(normalized)[:MAX_FTS_TOKENS]
     if not tokens:
         return ""
     return " ".join(f'"{token}"' for token in tokens)

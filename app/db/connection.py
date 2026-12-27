@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,7 +17,11 @@ def get_connection(db_path: Path | str = DB_PATH) -> sqlite3.Connection:
     """WAL, foreign_keys ve busy_timeout etkin SQLite baglantisi dondurur."""
     path_str = str(db_path)
     if path_str != ":memory:":
-        Path(path_str).parent.mkdir(parents=True, exist_ok=True)
+        parent = Path(path_str).parent
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name != "nt":
+            with contextlib.suppress(OSError):
+                os.chmod(parent, 0o700)
     try:
         conn = sqlite3.connect(path_str, timeout=5.0)
         conn.row_factory = sqlite3.Row
