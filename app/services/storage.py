@@ -39,7 +39,12 @@ def ensure_private_dir(directory: Path) -> Path:
 
 def safe_path(base_dir: Path, relative_or_name: str) -> Path:
     """Hedef yolun base_dir disina cikmadigini ve sembolik bag olmadigini dogrular."""
-    if not relative_or_name or "\x00" in relative_or_name:
+    if (
+        not relative_or_name
+        or "\x00" in relative_or_name
+        or "\\" in relative_or_name
+        or ":" in relative_or_name
+    ):
         raise ValidationError(ERR_PATH_TRAVERSAL)
     base_resolved = base_dir.resolve()
     raw_candidate = base_resolved / relative_or_name
