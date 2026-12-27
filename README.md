@@ -18,13 +18,13 @@
 
 ## Ekran Görüntüleri
 
-| Ana Arama ve Filtreleme (1280 px) | İçerik Ekleme ve Canlı OCR Önizleme |
+| Ana Sayfa (Noir Dedektif Paneli — 1280 px) | İçerik Ekleme ve Canlı OCR Önizleme |
 |---|---|
-| ![Ana Arama Ekranı](docs/screens/faz-14-desktop.png) | ![İçerik Ekleme ve OCR](docs/screens/faz-07-desktop.png) |
+| ![Ana Sayfa](docs/screens/v1-home-desktop.png) | ![İçerik Ekleme ve OCR](docs/screens/v1-add-desktop.png) |
 
-| Arama Sonuç Kartları ve Detay | Kişisel Arşiv, Düzenleme ve Gizlilik Paneli |
+| Doğal Dille Arama ve Filtreleme | Kişisel Arşiv, Detay ve Gizlilik Paneli |
 |---|---|
-| ![Arama Sonuçları](docs/screens/faz-10-desktop.png) | ![Arşiv ve Gizlilik](docs/screens/faz-11-desktop.png) |
+| ![Arama Ekranı](docs/screens/v1-search-desktop.png) | ![Arşiv ve Gizlilik](docs/screens/v1-archive-desktop.png) |
 
 ---
 
