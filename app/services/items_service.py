@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
+import logging
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from io import BytesIO
@@ -13,9 +13,8 @@ from PIL import Image
 
 from app.core.config import DB_PATH, EMBEDDING_DIM, EMBEDDING_MODEL_NAME, THUMBS_DIR, UPLOADS_DIR
 from app.core.contracts import IEmbedder, IOCREngine
-from app.core.exceptions import StorageError, ValidationError
+from app.core.exceptions import ModelNotReadyError, StorageError, ValidationError
 from app.core.models import MemoryItem, OcrResult, SearchFilters
-from app.core.text import normalize_tr
 from app.db.connection import db_session
 from app.db.fts import delete_fts, reindex_fts
 from app.db.repositories import (
@@ -24,6 +23,7 @@ from app.db.repositories import (
     OcrRepository,
     TagRepository,
 )
+from app.services.embedding import build_index_text_from_fields, compute_text_hash
 from app.services.fakes import FakeEmbedder, FakeOCREngine
 from app.services.storage import delete_item_files, safe_path, save_image
 from app.ui.messages import (
@@ -34,6 +34,8 @@ from app.ui.messages import (
     ERR_TITLE_REQUIRED,
     ERR_TITLE_TOO_LONG,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 MAX_TITLE_LEN: int = 120
 MAX_TEXT_LEN: int = 5000
@@ -76,8 +78,12 @@ def _validate_http_url(url: str) -> str:
 
 
 def _build_index_text(title: str, content_text: str, user_note: str, ocr_text: str = "") -> str:
-    parts = [p for p in (title, content_text, user_note, ocr_text) if p]
-    return normalize_tr(" ".join(parts))
+    return build_index_text_from_fields(
+        title=title,
+        content_text=content_text,
+        user_note=user_note,
+        ocr_text=ocr_text,
+    )
 
 
 class ItemsService:
@@ -114,23 +120,36 @@ class ItemsService:
         item_id: int,
         combined_text: str,
         updated_at: str,
-    ) -> None:
+    ) -> bool:
         if not combined_text:
-            return
-        text_hash = hashlib.sha256(combined_text.encode("utf-8")).hexdigest()
-        existing = self._embeddings.get_by_item_id(conn, item_id, EMBEDDING_MODEL_NAME)
-        if existing is not None and existing[1] == text_hash:
-            return
-        vector = self._embedder.embed([combined_text])[0]
-        self._embeddings.upsert(
+            return False
+        text_hash = compute_text_hash(combined_text)
+        existing = self._embeddings.get_vector(
             conn,
-            item_id=item_id,
-            model_name=EMBEDDING_MODEL_NAME,
-            vector_dim=EMBEDDING_DIM,
-            embedding_blob=vector.tobytes(),
-            text_hash=text_hash,
-            updated_at=updated_at,
+            item_id,
+            EMBEDDING_MODEL_NAME,
+            expected_dim=EMBEDDING_DIM,
         )
+        if existing is not None and existing[1] == text_hash:
+            return False
+        try:
+            vector = self._embedder.embed([combined_text])[0]
+            self._embeddings.upsert_vector(
+                conn,
+                item_id=item_id,
+                model_name=EMBEDDING_MODEL_NAME,
+                vector=vector,
+                text_hash=text_hash,
+                updated_at=updated_at,
+                expected_dim=EMBEDDING_DIM,
+            )
+            return True
+        except ModelNotReadyError:
+            _LOGGER.info(
+                "Embedding modeli hazir degil; kayit #%s TF-IDF yedek modunda kaldi.",
+                item_id,
+            )
+            return False
 
     def add_screenshot(
         self,
@@ -403,6 +422,7 @@ class ItemsService:
             if not deleted:
                 return False
             delete_fts(conn, item_id)
+            self._embeddings.delete_by_item_id(conn, item_id)
         delete_item_files(
             file_path,
             uploads_dir=self._uploads_dir,

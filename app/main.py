@@ -14,7 +14,13 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from app.core.config import APP_TITLE  # noqa: E402
 from app.core.container import get_container  # noqa: E402
-from app.ui.components import privacy_notice  # noqa: E402
+from app.core.exceptions import ModelNotReadyError  # noqa: E402
+from app.services.embedding import (  # noqa: E402
+    MODEL_DOWNLOAD_INFO_TR,
+    ModelStatus,
+    SentenceTransformerEmbedder,
+)
+from app.ui.components import model_status_badge_html, privacy_notice  # noqa: E402
 from app.ui.theme import inject_styles  # noqa: E402
 
 st.set_page_config(
@@ -61,16 +67,36 @@ st.session_state["_nav_pages"] = {
 }
 
 with st.sidebar:
+    model_status = container.get_model_status()
     st.markdown(
         f"""
         <div class="dhd-sidebar-brand">
             <div class="dhd-sidebar-brand__title">🔎 {APP_TITLE}</div>
-            <span class="dhd-badge dhd-badge--secondary">Yalnızca Yerel</span>
-            <span class="dhd-badge dhd-badge--muted">127.0.0.1</span>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <span class="dhd-badge dhd-badge--secondary">Yalnızca Yerel</span>
+                <span class="dhd-badge dhd-badge--muted">127.0.0.1</span>
+                {model_status_badge_html(model_status)}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+    if isinstance(container.embedder, SentenceTransformerEmbedder) and model_status in (
+        ModelStatus.NOT_DOWNLOADED,
+        ModelStatus.FAILED,
+    ):
+        st.info(MODEL_DOWNLOAD_INFO_TR, title="Anlamsal arama modeli")
+        if st.button("Modeli Hazırla", width="stretch", key="btn_prepare_embedding_model"):
+            with st.status("Yerel model indiriliyor ve doğrulanıyor...", expanded=True) as status:
+                try:
+                    container.embedder.load(allow_download=True)
+                    status.update(
+                        label="Model hazır! Bundan sonra tamamen çevrimdışı çalışır.",
+                        state="complete",
+                    )
+                    st.rerun()
+                except ModelNotReadyError as exc:
+                    status.update(label=exc.user_message, state="error")
 
 pg = st.navigation(nav_sections)
 

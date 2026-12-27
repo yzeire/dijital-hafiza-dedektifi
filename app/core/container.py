@@ -8,9 +8,10 @@ from pathlib import Path
 
 import streamlit as st
 
-from app.core.config import DB_PATH, THUMBS_DIR, UPLOADS_DIR
+from app.core.config import DB_PATH, MODELS_CACHE_DIR, THUMBS_DIR, UPLOADS_DIR
 from app.core.contracts import IEmbedder, IOCREngine, ISearchEngine
 from app.db.migrate import run_migrations
+from app.services.embedding import ModelStatus, SentenceTransformerEmbedder
 from app.services.fakes import FakeEmbedder, FakeOCREngine
 from app.services.items_service import ItemsService
 from app.services.ocr import EasyOcrEngine, OcrService, TesseractEngine
@@ -34,19 +35,28 @@ class ServiceContainer:
             return self.ocr_engines[preferred_engine]
         return self.ocr_engine
 
+    def get_model_status(self) -> ModelStatus:
+        """Aktif embedding motorunun durumunu (Hazir / Hazirlaniyor / Yedek) dondurur."""
+        if isinstance(self.embedder, SentenceTransformerEmbedder):
+            return self.embedder.status
+        return ModelStatus.READY
+
 
 def build_container(
     *,
     db_path: Path | str = DB_PATH,
     uploads_dir: Path = UPLOADS_DIR,
     thumbs_dir: Path = THUMBS_DIR,
+    models_cache_dir: Path = MODELS_CACHE_DIR,
     use_real: bool | None = None,
     use_real_ocr: bool | None = None,
+    use_real_embedder: bool | None = None,
 ) -> ServiceContainer:
     """Veritabani migrasyonlarini calistirir ve servis konteynerini kurar.
 
-    Faz 07 ile birlikte canli uygulamada gercek EasyOCR/Tesseract OCR servisi
-    kullanilir; testlerde hizli calisma icin `use_real_ocr=False` secilebilir.
+    Faz 08 ile birlikte canli uygulamada gercek MiniLM embedding servisi
+    (yerel onbellekte hazirsa) ve EasyOCR/Tesseract OCR servisi baglanir;
+    testlerde hizli calisma icin sahte servisler secilebilir.
     """
     run_migrations(db_path)
 
@@ -54,6 +64,8 @@ def build_container(
         use_real = os.getenv("DHD_USE_REAL_MODELS", "0") == "1"
     if use_real_ocr is None:
         use_real_ocr = use_real or os.getenv("DHD_USE_REAL_OCR", "0") == "1"
+    if use_real_embedder is None:
+        use_real_embedder = use_real or os.getenv("DHD_USE_REAL_EMBEDDING", "0") == "1"
 
     ocr_engines: dict[str, IOCREngine]
     if use_real_ocr:
@@ -74,10 +86,23 @@ def build_container(
             "tesseract": fake_svc,
         }
 
-    embedder: IEmbedder = FakeEmbedder()
+    embedder: IEmbedder
+    if use_real_embedder:
+        embedder = SentenceTransformerEmbedder(
+            cache_dir=models_cache_dir,
+            allow_download=False,
+        )
+    else:
+        embedder = FakeEmbedder()
+
     search_engine: ISearchEngine = LocalSearchEngine(db_path=db_path)
-    if use_real_ocr:
+
+    if use_real_ocr and use_real_embedder:
+        mode = "real"
+    elif use_real_ocr:
         mode = "ocr-real"
+    elif use_real_embedder:
+        mode = "embedding-real"
     else:
         mode = "fake" if not use_real else "fake-fallback"
 
@@ -102,4 +127,8 @@ def build_container(
 def get_container() -> ServiceContainer:
     """Streamlit oturumlari boyunca tek bir ServiceContainer ornegi dondurur."""
     use_real_ocr = os.getenv("DHD_USE_REAL_OCR", "1") == "1"
-    return build_container(use_real_ocr=use_real_ocr)
+    use_real_embedder = os.getenv("DHD_USE_REAL_EMBEDDING", "1") == "1"
+    return build_container(
+        use_real_ocr=use_real_ocr,
+        use_real_embedder=use_real_embedder,
+    )
