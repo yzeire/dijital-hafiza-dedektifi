@@ -7,25 +7,25 @@ Tüm kod tabanını güvenlik açısından taramak, saldırı senaryolarını te
 ## TODO
 
 **Tehdit modeli**
-- [ ] `docs/SECURITY.md`: varlıklar (kişisel görseller, notlar), güven sınırları, tehditler (STRIDE-lite), kabul edilen riskler
-- [ ] Ağ envanteri: uygulamanın yaptığı tüm dış ağ çağrıları (yalnızca link özeti + ilk model indirme) tabloda
+- [x] `docs/SECURITY.md`: varlıklar (kişisel görseller, notlar), güven sınırları, tehditler (STRIDE-lite), kabul edilen riskler
+- [x] Ağ envanteri: uygulamanın yaptığı tüm dış ağ çağrıları (yalnızca link özeti + ilk model indirme) tabloda
 
 **Otomatik tarama**
-- [ ] `bandit -r app -ll` temiz; `pip-audit -r requirements.txt` temiz (bulgu varsa gerekçeli çözüm/yükseltme PR'ı)
-- [ ] Gizli bilgi taraması (gitleaks veya `git grep` kalıpları); `git ls-files` içinde `data/`, `*.db`, `.env` yok
-- [ ] `ruff` `S` (bandit) kuralları açık
+- [x] `bandit -r app -ll` temiz; `pip-audit -r requirements.txt` temiz (bulgu varsa gerekçeli çözüm/yükseltme PR'ı)
+- [x] Gizli bilgi taraması (gitleaks veya `git grep` kalıpları); `git ls-files` içinde `data/`, `*.db`, `.env` yok
+- [x] `ruff` `S` (bandit) kuralları açık
 
 **Saldırı testleri (`tests/security/`)**
-- [ ] Yükleme: sahte uzantı, 11 MB, bozuk/polyglot dosya, decompression bomb, SVG/HTML içeren 'png'
-- [ ] Path traversal: `../../etc/passwd`, mutlak yol, sembolik bağ; UUID adlandırma doğrulaması
-- [ ] SQL/FTS enjeksiyonu: `' OR 1=1 --`, `"*"`, `NEAR(`, çok uzun sorgu
-- [ ] XSS: başlık/not/OCR/link özetinde `<script>`, `<img onerror>` → ekranda **metin olarak** görünür, çalışmaz
-- [ ] SSRF: loopback, 169.254.169.254, DNS rebinding benzeri yönlendirme, `file://`, `gopher://`
+- [x] Yükleme: sahte uzantı, 11 MB, bozuk/polyglot dosya, decompression bomb, SVG/HTML içeren 'png'
+- [x] Path traversal: `../../etc/passwd`, mutlak yol, sembolik bağ; UUID adlandırma doğrulaması
+- [x] SQL/FTS enjeksiyonu: `' OR 1=1 --`, `"*"`, `NEAR(`, çok uzun sorgu
+- [x] XSS: başlık/not/OCR/link özetinde `<script>`, `<img onerror>` → ekranda **metin olarak** görünür, çalışmaz
+- [x] SSRF: loopback, 169.254.169.254, DNS rebinding benzeri yönlendirme, `file://`, `gopher://`
 
 **Sertleştirme**
-- [ ] Streamlit yapılandırması gözden geçirme (127.0.0.1, XSRF, CORS, `maxUploadSize`); `data/` klasör izinleri (yalnızca kullanıcı)
-- [ ] Loglarda kişisel veri yok (örnek log incelemesi); hata ekranlarında stack trace yok (üretim modu)
-- [ ] Bağımlılık sabitleme ve `requirements` hash'li kurulum notu (`pip-audit` entegrasyonu CI'da)
+- [x] Streamlit yapılandırması gözden geçirme (127.0.0.1, XSRF, CORS, `maxUploadSize`); `data/` klasör izinleri (yalnızca kullanıcı)
+- [x] Loglarda kişisel veri yok (örnek log incelemesi); hata ekranlarında stack trace yok (üretim modu)
+- [x] Bağımlılık sabitleme ve `requirements` hash'li kurulum notu (`pip-audit` entegrasyonu CI'da)
 
 ## Dört İlke — bu faza özgü kontrol
 - **Güvenlik:** Bu fazın tamamı güvenlik. Kritik/yüksek bulgu kalırsa faz bitmez ve MVP teslim edilmez.
@@ -34,10 +34,10 @@ Tüm kod tabanını güvenlik açısından taramak, saldırı senaryolarını te
 - **Front-End Tasarım Kalitesi:** Gizlilik bildirimleri tasarımla tutarlı (bileşen: `privacy_notice`); tehlikeli eylemler görsel olarak ayrışık.
 
 ## Bitti sayılır (DoD)
-- [ ] Bandit + pip-audit temiz
-- [ ] Saldırı testleri yeşil (hepsi engelleniyor)
-- [ ] `docs/SECURITY.md` hazır
-- [ ] Git geçmişinde sır/veri yok
+- [x] Bandit + pip-audit temiz
+- [x] Saldırı testleri yeşil (hepsi engelleniyor)
+- [x] `docs/SECURITY.md` hazır
+- [x] Git geçmişinde sır/veri yok
 
 ## Git
 - Dal: `faz/13-guvenlik` · Issue/Milestone: "Faz 13 — Güvenlik Denetimi ve Sertleştirme"
