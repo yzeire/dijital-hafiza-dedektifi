@@ -1,0 +1,52 @@
+[
+  {
+    "filename": "kafe_acik_tema.png",
+    "expected_text": "Kadıköy'de uygun fiyatlı kafe",
+    "theme": "light",
+    "font_size": 34,
+    "size": [
+      900,
+      220
+    ]
+  },
+  {
+    "filename": "kitap_koyu_tema.png",
+    "expected_text": "Geçen ay arkadaşımın önerdiği kitap listesi",
+    "theme": "dark",
+    "font_size": 32,
+    "size": [
+      1000,
+      220
+    ]
+  },
+  {
+    "filename": "toplanti_kucuk_punto.png",
+    "expected_text": "Haftalık toplantı notu: Cuma 14:30 SQLite FTS5",
+    "theme": "light",
+    "font_size": 20,
+    "size": [
+      900,
+      180
+    ]
+  },
+  {
+    "filename": "cok_satirli_not.png",
+    "expected_text": "Moda Sahil Kahve\nFiltre Kahve 85 TL\nSakin çalışma ortamı",
+    "theme": "light",
+    "font_size": 30,
+    "size": [
+      820,
+      300
+    ]
+  },
+  {
+    "filename": "ingilizce_teknik.png",
+    "expected_text": "Python 3.12 Streamlit local semantic search",
+    "theme": "dark",
+    "font_size": 30,
+    "size": [
+      960,
+      220
+    ]
+  }
+]

@@ -27,6 +27,13 @@ LINK_USER_AGENT: str = "DijitalHafizaDedektifi/0.1 (+local-only)"
 # OCR ayarları
 OCR_LANGUAGES: tuple[str, ...] = ("tr", "en")
 TESSERACT_LANGS: str = "tur+eng"
+OCR_TIMEOUT_SECONDS: float = 10.0
+OCR_MAX_LONG_EDGE: int = 1600
+OCR_MIN_LONG_EDGE: int = 600
+OCR_DARK_THEME_THRESHOLD: float = 110.0
+OCR_LOW_CONFIDENCE_THRESHOLD: float = 0.60  # <%60 sarı rozet
+OCR_CRITICAL_CONFIDENCE_THRESHOLD: float = 0.40  # <%40 kırmızı rozet
+OCR_FALLBACK_CONFIDENCE_THRESHOLD: float = 0.40
 
 # Embedding ve hibrit arama ayarları
 EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
