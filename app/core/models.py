@@ -33,6 +33,9 @@ class OcrResult:
     confidence: float
     engine: str
     lang: str
+    duration_ms: float = 0.0
+    low_confidence: bool = False
+    warning: str | None = None
 
 
 @dataclass(frozen=True)
