@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Download, Edit3, Globe, Image as ImageIcon, Plus, ScanText, Trash2, X } from "lucide-react";
 import { api, buildMediaUrl } from "../api";
+import { DEMO_ITEMS } from "../demoData";
 import type { ItemType, MemoryItem } from "../types";
 
 interface MemoryViewProps {
   refreshKey: number;
   onChanged: () => void;
   initialOpenAdd?: boolean;
+  isGuest?: boolean;
+  onRequireAuth?: (reason: string) => void;
 }
 
 const TYPE_LABELS: Record<ItemType, string> = {
@@ -16,7 +19,13 @@ const TYPE_LABELS: Record<ItemType, string> = {
   drawing: "Çizim",
 };
 
-export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, initialOpenAdd }) => {
+export const MemoryView: React.FC<MemoryViewProps> = ({
+  refreshKey,
+  onChanged,
+  initialOpenAdd,
+  isGuest = false,
+  onRequireAuth,
+}) => {
   const [items, setItems] = useState<MemoryItem[]>([]);
   const [filterType, setFilterType] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -46,6 +55,14 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
   const [eOcr, setEOcr] = useState("");
 
   async function load() {
+    if (isGuest) {
+      const filtered = filterType
+        ? DEMO_ITEMS.filter((it) => it.item_type === filterType)
+        : DEMO_ITEMS;
+      setItems(filtered);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.listItems({ item_type: filterType || undefined, limit: 100 });
@@ -57,7 +74,7 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
 
   useEffect(() => {
     load();
-  }, [filterType, refreshKey]);
+  }, [filterType, refreshKey, isGuest]);
 
   async function handleFileSelect(f: File | null) {
     setFile(f);
@@ -180,6 +197,10 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
   }
 
   async function handleDelete(id: number) {
+    if (isGuest) {
+      onRequireAuth?.("Kayıtları düzenlemek veya silmek için giriş yapmalısın.");
+      return;
+    }
     setBusy(true);
     try {
       await api.deleteItem(id);
@@ -196,13 +217,25 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <div>
           <h2 className="serif" style={{ margin: 0 }}>
-            Kişisel Hafızam
+            {isGuest ? "Örnek Hafıza Önizlemesi" : "Kişisel Hafızam"}
           </h2>
           <p style={{ margin: "2px 0 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-            {items.length} kayıt • Yalnızca hesabınıza özel
+            {isGuest
+              ? `${items.length} örnek kayıt • Kendi kayıtlarını eklemek için giriş yap`
+              : `${items.length} kayıt • Yalnızca hesabınıza özel`}
           </p>
         </div>
-        <button type="button" className="btn btn-primary btn-pill" onClick={() => setShowAdd(true)}>
+        <button
+          type="button"
+          className="btn btn-primary btn-pill"
+          onClick={() => {
+            if (isGuest) {
+              onRequireAuth?.("Kendi ekran görüntünü, notunu veya bağlantını kaydetmek için giriş yap veya hesap oluştur.");
+              return;
+            }
+            setShowAdd(true);
+          }}
+        >
           <Plus size={16} /> Ekle
         </button>
       </div>
@@ -292,10 +325,30 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-        <button type="button" className="btn" onClick={() => api.downloadExport("json")}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            if (isGuest) {
+              onRequireAuth?.("Kişisel arşivini JSON olarak dışa aktarmak için giriş yapmalısın.");
+              return;
+            }
+            api.downloadExport("json");
+          }}
+        >
           <Download size={14} /> JSON Dışa Aktar
         </button>
-        <button type="button" className="btn" onClick={() => api.downloadExport("zip")}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            if (isGuest) {
+              onRequireAuth?.("Kişisel arşivini görsellerle ZIP olarak dışa aktarmak için giriş yapmalısın.");
+              return;
+            }
+            api.downloadExport("zip");
+          }}
+        >
           <Download size={14} /> ZIP Dışa Aktar
         </button>
       </div>
@@ -511,7 +564,18 @@ export const MemoryView: React.FC<MemoryViewProps> = ({ refreshKey, onChanged, i
                   </div>
                 )}
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button type="button" className="btn" onClick={() => startEdit(selected)}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      if (isGuest) {
+                        setSelected(null);
+                        onRequireAuth?.("Kayıtları düzenlemek için giriş yapmalısın.");
+                        return;
+                      }
+                      startEdit(selected);
+                    }}
+                  >
                     <Edit3 size={14} /> Düzenle
                   </button>
                   <button type="button" className="btn btn-danger" onClick={() => handleDelete(selected.id)} disabled={busy}>

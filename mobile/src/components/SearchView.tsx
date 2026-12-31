@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { api, buildMediaUrl } from "../api";
+import { searchDemoItems } from "../demoData";
 import type { ItemType, SearchHit } from "../types";
 
 interface SearchViewProps {
   initialQuery?: string;
+  isGuest?: boolean;
 }
 
 const EXAMPLES = ["uygun fiyatlı kafe", "vize çalışma notu", "sqlite arama", "çizim taslak"];
 
-export const SearchView: React.FC<SearchViewProps> = ({ initialQuery = "" }) => {
+export const SearchView: React.FC<SearchViewProps> = ({ initialQuery = "", isGuest = false }) => {
   const [query, setQuery] = useState(initialQuery);
   const [mode, setMode] = useState<"auto" | "tfidf">("auto");
   const [selectedTypes, setSelectedTypes] = useState<ItemType[]>([
@@ -25,8 +27,13 @@ export const SearchView: React.FC<SearchViewProps> = ({ initialQuery = "" }) => 
 
   async function runSearch(q: string) {
     if (!q.trim()) return;
-    setLoading(true);
     setSearched(true);
+    if (isGuest) {
+      setHits(searchDemoItems(q.trim(), selectedTypes));
+      setUsedMode("Önizleme araması (örnek kayıtlar)");
+      return;
+    }
+    setLoading(true);
     try {
       const res = await api.search({
         query: q.trim(),

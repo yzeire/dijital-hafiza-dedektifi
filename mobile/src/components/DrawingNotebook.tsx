@@ -4,11 +4,17 @@ import { api } from "../api";
 
 interface DrawingNotebookProps {
   onSaved: () => void;
+  isGuest?: boolean;
+  onRequireAuth?: (reason: string) => void;
 }
 
 const SWATCHES = ["#1E1415", "#8A2D37", "#1D7A5F", "#2D4A9E", "#D96B27", "#6B21A8"];
 
-export const DrawingNotebook: React.FC<DrawingNotebookProps> = ({ onSaved }) => {
+export const DrawingNotebook: React.FC<DrawingNotebookProps> = ({
+  onSaved,
+  isGuest = false,
+  onRequireAuth,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const undoStackRef = useRef<string[]>([]);
@@ -153,6 +159,10 @@ export const DrawingNotebook: React.FC<DrawingNotebookProps> = ({ onSaved }) => 
 
   async function handleSaveToMemory(e: React.FormEvent) {
     e.preventDefault();
+    if (isGuest) {
+      onRequireAuth?.("Çizimini kişisel dijital hafızana kaydetmek için giriş yap veya hesap oluştur (PNG olarak giriş yapmadan da indirebilirsin).");
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     setMsg(null);
