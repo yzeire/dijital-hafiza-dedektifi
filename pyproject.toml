@@ -1,8 +1,17 @@
 [project]
 name = "dijital-hafiza-dedektifi"
-version = "0.1.0"
-description = "Ekran goruntuleri, notlar ve web baglantilari icin %100 yerel anlamsal arama prototipi."
+version = "2.0.0"
+description = "Ekran goruntuleri, notlar, web baglantilari ve cizimler icin kisisel dijital hafiza ve arama uygulamasi."
 requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.170.8",
+    "python-multipart==0.0.35",
+    "pillow==13.0.0",
+    "requests==2.34.2",
+    "beautifulsoup4==4.15.0",
+    "numpy==2.5.5",
+    "scikit-learn==1.10.0",
+]
 
 [tool.ruff]
 line-length = 100
