@@ -8,4 +8,4 @@ os.environ.setdefault("DHD_USE_REAL_EMBEDDING", "0")
 
 from backend.api import create_app  # noqa: E402
 
-app = create_app(serve_frontend=False)
+app = create_app(serve_frontend=True)
