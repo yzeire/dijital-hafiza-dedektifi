@@ -167,6 +167,11 @@ def _request_ocr_rerun(flag_key: str) -> None:
     st.session_state[flag_key] = True
 
 
+def _current_user_id() -> int | None:
+    user = st.session_state.get("current_user")
+    return user.id if user is not None else None
+
+
 def _render_screenshot_tab() -> None:
     container = get_container()
     reset_idx = st.session_state.get("add_reset_screenshot", 0)
@@ -370,6 +375,7 @@ def _render_screenshot_tab() -> None:
                             tags=tags,
                             ocr_text_override=ocr_text,
                             ocr_result=ocr_result,
+                            user_id=_current_user_id(),
                         )
                     st.session_state["add_saved_screenshot"] = saved
                 except (ValidationError, StorageError) as exc:
@@ -440,6 +446,7 @@ def _render_note_tab() -> None:
                         user_note=user_note,
                         record_date=rec_date.isoformat(),
                         tags=tags,
+                        user_id=_current_user_id(),
                     )
                 st.session_state["add_saved_note"] = saved
             except (ValidationError, StorageError) as exc:
@@ -579,6 +586,7 @@ def _render_link_tab() -> None:
                         user_note=user_note,
                         record_date=rec_date.isoformat(),
                         tags=tags,
+                        user_id=_current_user_id(),
                     )
                 st.session_state["add_saved_link"] = saved
                 st.session_state.pop("link_fetch_feedback", None)

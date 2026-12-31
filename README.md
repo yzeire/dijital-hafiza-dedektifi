@@ -9,10 +9,14 @@
 ---
 
 ## Ne Yapar?
-- **3 Tür İçerik Tek Hafızada:** Ekran görüntüsü (PNG/JPG/WEBP), kısa not ve web bağlantısı ekleyin; etiket ve tarihle düzenleyin.
+- **Web + Android Birleşik Deneyim (v2.0):** Aynı hesapla hem masaüstü/mobil web üzerinden hem de **Android APK** uygulamasından giriş yapın; tüm kayıtlar, çizimler, tema ve arka plan tercihleri iki platformda otomatik senkronize çalışır.
+- **Kişisel Hesap ve Veri İzolasyonu:** `scrypt` tuzlu parola hashleme, SHA-256 oturum belirteçleri (`Bearer`), kullanıcıya özel SQLite veri alanı ve dosya klasörü (`data/uploads/u_<id>/`). Kullanıcılar birbirlerinin kayıtlarına, çizimlerine veya görsellerine kesinlikle erişemez.
+- **Çoklu Tema & Özel Arka Plan:** Koyu tema, Açık tema ve Sistem temasını takip etme; hazır arka plan galerisi, düz renk, gradient, cihazdan fotoğraf seçme ve varsayılana döndürme (hesapta kalıcı saklanır).
+- **Çizim Defterim:** Beyaz boş sayfada fare veya parmakla özgürce çizim (renk paleti, kalem kalınlığı, silgi, Geri Al / İleri Al, temizle, yeni sayfa, PNG dışa aktarma) ve tek tıkla kişisel dijital hafızaya kaydetme.
+- **3+1 Tür İçerik Tek Hafızada:** Ekran görüntüsü (PNG/JPG/WEBP), kısa not, web bağlantısı ve çizim; etiket ve tarihle düzenleme.
 - **Canlı OCR Önizleme:** Yüklenen ekran görüntülerindeki Türkçe/İngilizce yazıları EasyOCR (ve yedek Tesseract 5) ile otomatik çıkarır; kaydetmeden önce düzenleyebilirsiniz.
 - **Günlük Dille Hibrit Arama:** *"Geçen ay arkadaşımın önerdiği uygun fiyatlı kafe"* gibi doğal Türkçe cümleleri 384-D çok dilli anlamsal vektör (`paraphrase-multilingual-MiniLM-L12-v2`) + SQLite FTS5 BM25 ile arar. Model yoksa kesintisiz **TF-IDF yedeğine** düşer.
-- **%100 Yerel Gizlilik (KVKK 6698):** Yalnızca `127.0.0.1` üzerinde çalışır. Otomatik galeri/disk taraması, bulut hesabı veya telemetri yoktur. Tüm verinizi tek tıkla **JSON/ZIP** olarak dışa aktarabilir veya `VACUUM` ile kalıcı olarak silebilirsiniz.
+- **%100 Yerel Gizlilik (KVKK 6698):** Otomatik galeri/disk taraması veya telemetri yoktur. Tüm verinizi tek tıkla **JSON/ZIP** olarak dışa aktarabilir, hesabınızı veya tüm kayıtlarınızı `VACUUM` ile kalıcı olarak silebilirsiniz.
 
 ---
 
@@ -40,7 +44,32 @@ python scripts/check_env.py
 streamlit run app/main.py
 ```
 
-Tarayıcıda **`http://127.0.0.1:8501`** adresinden açılır.
+- **Streamlit Web Arayüzü:** `http://127.0.0.1:8501`
+- **Birleşik FastAPI Backend + Modern Mobil/Web Arayüzü:**
+  ```bash
+  uvicorn backend.api:app --host 0.0.0.0 --port 8000
+  ```
+  *(Üretim dağıtımında HTTPS için Nginx/Caddy ters vekil arkasında çalıştırın.)*
+
+---
+
+## Android Mobil Uygulaması ve APK Kurulumu
+
+- **Doğrudan APK İndirme (Test / Debug Sürümü):** [GitHub Releases (`v2.0.0-android-debug`)](https://github.com/yzeire/dijital-hafiza-dedektifi/releases/tag/v2.0.0-android-debug) sayfasından `dijital-hafiza-dedektifi-debug.apk` dosyasını indirin.
+- **Not (Test vs Dağıtım APK):** Yayınlanan `dijital-hafiza-dedektifi-debug.apk` dosyası test/geliştirme amaçlı imzalanmış **debug APK**'dır. Google Play / üretim dağıtımı için kendi `release.keystore` anahtarınızla `./gradlew assembleRelease` çalıştırılmalıdır.
+- **Android Telefona Kurulum:**
+  1. APK dosyasını telefonunuza indirin ve *Bilinmeyen uygulamalara izin ver* seçeneğini onaylayarak kurun.
+  2. Uygulamayı açtığınızda **Giriş** ekranındaki *Sunucu Bağlantı Ayarı (HTTPS)* alanına FastAPI backend adresinizi yazın (ör. `https://sunucunuz.com` veya aynı Wi-Fi'da `http://<bilgisayar-ip>:8000`, Android emülatörde `http://10.0.2.2:8000`).
+  3. Aynı e-posta ve şifre ile hem web hem Android uygulamasında oturum açabilirsiniz.
+- **Kaynak Koddan APK Derleme:**
+  ```bash
+  cd mobile
+  npm install
+  npm run build
+  npx cap sync android
+  cd android && ./gradlew assembleDebug
+  ```
+  *(Ayrıca `.github/workflows/build-android-apk.yml` ile GitHub Actions üzerinde her değişiklikte otomatik APK derlenir.)*
 
 ---
 

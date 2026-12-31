@@ -30,7 +30,7 @@ DATE_RANGE_OPTIONS: tuple[str, ...] = (
     "Son 60 Gün",
     "Özel Aralık",
 )
-ALLOWED_ITEM_TYPES: tuple[ItemType, ...] = ("screenshot", "note", "link")
+ALLOWED_ITEM_TYPES: tuple[ItemType, ...] = ("screenshot", "note", "link", "drawing")
 
 
 def resolve_date_range(
@@ -62,6 +62,7 @@ def build_search_filters(
     selected_tags: list[str],
     custom_from: date | None = None,
     custom_to: date | None = None,
+    user_id: int | None = None,
 ) -> SearchFilters:
     """Izin listesi dogrulamali SearchFilters nesnesi olusturur."""
     safe_types = tuple(t for t in selected_types if t in ALLOWED_ITEM_TYPES)
@@ -76,6 +77,7 @@ def build_search_filters(
         date_to=date_to,
         types=safe_types,
         tags=safe_tags,
+        user_id=user_id,
     )
 
 
@@ -108,7 +110,11 @@ def _format_filter_summary(filters: SearchFilters, mode_label: str) -> str:
     return " • ".join(parts)
 
 
-def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters, str]:
+def _render_sidebar_filters(
+    type_counts: dict[str, int],
+    *,
+    user_id: int | None = None,
+) -> tuple[SearchFilters, str]:
     container = get_container()
     svc = container.items_service
 
@@ -119,11 +125,13 @@ def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters,
         c_ss = type_counts.get("screenshot", 0)
         c_note = type_counts.get("note", 0)
         c_link = type_counts.get("link", 0)
+        c_draw = type_counts.get("drawing", 0)
 
         st.caption("İçerik Türü")
         f_ss = st.checkbox(f"Ekran Görüntüsü ({c_ss})", value=True, key="flt_ss")
         f_note = st.checkbox(f"Kısa Not ({c_note})", value=True, key="flt_note")
         f_link = st.checkbox(f"Web Bağlantısı ({c_link})", value=True, key="flt_link")
+        f_draw = st.checkbox(f"Çizim ({c_draw})", value=True, key="flt_draw")
 
         selected_types: list[ItemType] = []
         if f_ss:
@@ -132,6 +140,8 @@ def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters,
             selected_types.append("note")
         if f_link:
             selected_types.append("link")
+        if f_draw:
+            selected_types.append("drawing")
 
         date_preset = st.selectbox("Tarih Aralığı", DATE_RANGE_OPTIONS, key="flt_date_preset")
         custom_from: date | None = None
@@ -143,7 +153,7 @@ def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters,
             with c2:
                 custom_to = st.date_input("Bitiş", value=date.today())
 
-        available_tags = [name for name, _ in svc.list_tag_counts()]
+        available_tags = [name for name, _ in svc.list_tag_counts(user_id=user_id)]
         selected_tags = st.multiselect(
             "Etiketler",
             options=available_tags,
@@ -158,7 +168,7 @@ def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters,
         )
 
         if st.button("Filtreleri temizle", width="stretch", key="btn_clear_filters"):
-            for k in ("flt_ss", "flt_note", "flt_link"):
+            for k in ("flt_ss", "flt_note", "flt_link", "flt_draw"):
                 st.session_state[k] = True
             st.session_state["flt_date_preset"] = "Tüm Zamanlar"
             st.session_state["flt_tags"] = []
@@ -171,6 +181,7 @@ def _render_sidebar_filters(type_counts: dict[str, int]) -> tuple[SearchFilters,
         selected_tags=selected_tags,
         custom_from=custom_from,
         custom_to=custom_to,
+        user_id=user_id,
     )
     return filters, search_mode
 
@@ -243,9 +254,11 @@ def render_search_page() -> None:
     """Ana arama ekranini cizer."""
     container = get_container()
     svc = container.items_service
-    type_counts = svc.count_by_type()
+    current_user = st.session_state.get("current_user")
+    user_id = current_user.id if current_user is not None else None
+    type_counts = svc.count_by_type(user_id=user_id)
     total_items = sum(type_counts.values())
-    filters, search_mode = _render_sidebar_filters(type_counts)
+    filters, search_mode = _render_sidebar_filters(type_counts, user_id=user_id)
 
     page_header(
         "Hatırladığın İpucuyla Ara",

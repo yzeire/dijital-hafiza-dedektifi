@@ -13,6 +13,7 @@ from app.db.migrate import run_migrations
 from app.services.embedding import ModelStatus
 
 if TYPE_CHECKING:
+    from app.services.auth import AuthService
     from app.services.items_service import ItemsService
 
 
@@ -26,6 +27,7 @@ class ServiceContainer:
     search_engine: ISearchEngine
     mode: str = "fake"
     ocr_engines: dict[str, IOCREngine] | None = None
+    auth_service: AuthService | None = None
 
     def get_ocr_service(self, preferred_engine: str = "easyocr") -> IOCREngine:
         """Secilen birincil OCR motoruna gore orkestrasyon servisini dondurur."""
@@ -56,6 +58,7 @@ def build_container(
     Agir moduller (OCR, embedding, arama) tembel iceri aktarilarak soguk acilis
     suresi 3 saniyenin altinda tutulur.
     """
+    from app.services.auth import AuthService
     from app.services.fakes import FakeEmbedder, FakeOCREngine
     from app.services.items_service import ItemsService
     from app.services.ocr.service import OcrService
@@ -117,6 +120,11 @@ def build_container(
     else:
         mode = "fake" if not use_real else "fake-fallback"
 
+    auth_service = AuthService(
+        db_path=db_path,
+        uploads_dir=uploads_dir,
+        thumbs_dir=thumbs_dir,
+    )
     items_service = ItemsService(
         db_path=db_path,
         ocr_engine=ocr_engine,
@@ -131,6 +139,7 @@ def build_container(
         search_engine=search_engine,
         mode=mode,
         ocr_engines=ocr_engines,
+        auth_service=auth_service,
     )
 
 

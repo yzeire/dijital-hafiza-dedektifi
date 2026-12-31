@@ -162,6 +162,7 @@ class ItemsService:
         tags: Sequence[str] = (),
         ocr_text_override: str | None = None,
         ocr_result: OcrResult | None = None,
+        user_id: int | None = None,
     ) -> MemoryItem:
         """Gorseli guvenle kaydeder, OCR ve embedding ile indeksler.
 
@@ -173,11 +174,13 @@ class ItemsService:
         clean_title, _, clean_note, rec_date = _validate_common_fields(
             title, "", user_note, rec_date
         )
+        subdir = f"u_{int(user_id)}" if user_id is not None else None
         upload_path, _ = save_image(
             image_bytes,
             filename=filename,
             uploads_dir=self._uploads_dir,
             thumbs_dir=self._thumbs_dir,
+            subdir=subdir,
         )
         now = _now_iso()
         try:
@@ -207,6 +210,7 @@ class ItemsService:
                     user_note=clean_note,
                     record_date=rec_date,
                     created_at=now,
+                    user_id=user_id,
                 )
                 self._ocr.upsert(conn, item_id, ocr_res, now)
                 self._tags.sync_item_tags(conn, item_id, tags, now)
@@ -223,6 +227,63 @@ class ItemsService:
                 upload_path,
                 uploads_dir=self._uploads_dir,
                 thumbs_dir=self._thumbs_dir,
+                subdir=subdir,
+            )
+            raise
+
+    def add_drawing(
+        self,
+        png_bytes: bytes,
+        *,
+        title: str,
+        user_note: str = "",
+        record_date: str | None = None,
+        tags: Sequence[str] = (),
+        user_id: int | None = None,
+    ) -> MemoryItem:
+        """Cizim Defterim'den gelen PNG cizimini kullanicinin dijital hafizasina kaydeder."""
+        rec_date = record_date or _today_iso()
+        clean_title, _, clean_note, rec_date = _validate_common_fields(
+            title, "", user_note, rec_date
+        )
+        subdir = f"u_{int(user_id)}" if user_id is not None else None
+        upload_path, _ = save_image(
+            png_bytes,
+            filename="cizim.png",
+            uploads_dir=self._uploads_dir,
+            thumbs_dir=self._thumbs_dir,
+            subdir=subdir,
+        )
+        now = _now_iso()
+        try:
+            with db_session(self._db_path) as conn:
+                item_id = self._items.create(
+                    conn,
+                    item_type="drawing",
+                    title=clean_title,
+                    content_text="",
+                    source_url=None,
+                    file_path=upload_path,
+                    user_note=clean_note,
+                    record_date=rec_date,
+                    created_at=now,
+                    user_id=user_id,
+                )
+                self._tags.sync_item_tags(conn, item_id, tags or ("cizim",), now)
+                reindex_fts(conn, item_id)
+                self._upsert_embedding(
+                    conn,
+                    item_id,
+                    _build_index_text(clean_title, "", clean_note),
+                    now,
+                )
+                return self._require_item(conn, item_id)
+        except Exception:
+            delete_item_files(
+                upload_path,
+                uploads_dir=self._uploads_dir,
+                thumbs_dir=self._thumbs_dir,
+                subdir=subdir,
             )
             raise
 
@@ -234,6 +295,7 @@ class ItemsService:
         user_note: str = "",
         record_date: str | None = None,
         tags: Sequence[str] = (),
+        user_id: int | None = None,
     ) -> MemoryItem:
         """Kisa not kaydi olusturur ve indeksler."""
         rec_date = record_date or _today_iso()
@@ -252,6 +314,7 @@ class ItemsService:
                 user_note=clean_note,
                 record_date=rec_date,
                 created_at=now,
+                user_id=user_id,
             )
             self._tags.sync_item_tags(conn, item_id, tags, now)
             reindex_fts(conn, item_id)
@@ -272,6 +335,7 @@ class ItemsService:
         user_note: str = "",
         record_date: str | None = None,
         tags: Sequence[str] = (),
+        user_id: int | None = None,
     ) -> MemoryItem:
         """Web baglantisi kaydi olusturur ve indeksler."""
         rec_date = record_date or _today_iso()
@@ -291,6 +355,7 @@ class ItemsService:
                 user_note=clean_note,
                 record_date=rec_date,
                 created_at=now,
+                user_id=user_id,
             )
             self._tags.sync_item_tags(conn, item_id, tags, now)
             reindex_fts(conn, item_id)
@@ -302,10 +367,10 @@ class ItemsService:
             )
             return self._require_item(conn, item_id)
 
-    def get_item(self, item_id: int) -> MemoryItem | None:
-        """Tek bir kaydi ID ile getirir."""
+    def get_item(self, item_id: int, *, user_id: int | None = None) -> MemoryItem | None:
+        """Tek bir kaydi ID (ve varsa kullanici izolasyonu) ile getirir."""
         with db_session(self._db_path) as conn:
-            return self._items.get(conn, item_id)
+            return self._items.get(conn, item_id, user_id=user_id)
 
     def list_items(
         self,
@@ -322,10 +387,10 @@ class ItemsService:
         with db_session(self._db_path) as conn:
             return self._items.count(conn, filters=filters)
 
-    def count_by_type(self) -> dict[str, int]:
+    def count_by_type(self, *, user_id: int | None = None) -> dict[str, int]:
         """Tum icerik turlerinin kayit sayilarini tek sorguda dondurur."""
         with db_session(self._db_path) as conn:
-            return self._items.count_by_type(conn)
+            return self._items.count_by_type(conn, user_id=user_id)
 
     def get_ocr_result(self, item_id: int) -> OcrResult | None:
         """Kayda ait OCR ciktisini dondurur."""
@@ -337,10 +402,10 @@ class ItemsService:
         with db_session(self._db_path) as conn:
             return self._ocr.get_results_for_items(conn, item_ids)
 
-    def list_tag_counts(self) -> list[tuple[str, int]]:
-        """Tum etiketleri kullanim sayisiyla birlikte dondurur."""
+    def list_tag_counts(self, *, user_id: int | None = None) -> list[tuple[str, int]]:
+        """Tum etiketleri (veya belirli kullanicinin etiketlerini) kullanim sayisiyla dondurur."""
         with db_session(self._db_path) as conn:
-            return self._tags.list_tag_counts(conn)
+            return self._tags.list_tag_counts(conn, user_id=user_id)
 
     def resolve_thumb_path(self, item: MemoryItem) -> Path | None:
         """Kaydin kucuk resim yolunu guvenli sekilde cozer."""
@@ -349,11 +414,21 @@ class ItemsService:
         name = Path(item.file_path).name
         if not name:
             return None
-        try:
-            candidate = safe_path(self._thumbs_dir, name)
-            return candidate if candidate.exists() else None
-        except ValidationError:
-            return None
+        dirs = (
+            [self._thumbs_dir / f"u_{int(item.user_id)}", self._thumbs_dir]
+            if item.user_id is not None
+            else [self._thumbs_dir]
+        )
+        for directory in dirs:
+            if not directory.exists():
+                continue
+            try:
+                candidate = safe_path(directory, name)
+                if candidate.exists():
+                    return candidate
+            except ValidationError:
+                continue
+        return None
 
     def resolve_image_path(self, item: MemoryItem) -> Path | None:
         """Kaydin tam gorsel yolunu guvenli sekilde cozer."""
@@ -362,11 +437,21 @@ class ItemsService:
         name = Path(item.file_path).name
         if not name:
             return None
-        try:
-            candidate = safe_path(self._uploads_dir, name)
-            return candidate if candidate.exists() else None
-        except ValidationError:
-            return None
+        dirs = (
+            [self._uploads_dir / f"u_{int(item.user_id)}", self._uploads_dir]
+            if item.user_id is not None
+            else [self._uploads_dir]
+        )
+        for directory in dirs:
+            if not directory.exists():
+                continue
+            try:
+                candidate = safe_path(directory, name)
+                if candidate.exists():
+                    return candidate
+            except ValidationError:
+                continue
+        return None
 
     def update_item(
         self,
@@ -378,6 +463,7 @@ class ItemsService:
         record_date: str,
         tags: Sequence[str] = (),
         ocr_text: str | None = None,
+        user_id: int | None = None,
     ) -> MemoryItem:
         """Kaydi gunceller, FTS ve vektor indeksini yeniler."""
         clean_title, clean_content, clean_note, rec_date = _validate_common_fields(
@@ -393,6 +479,7 @@ class ItemsService:
                 user_note=clean_note,
                 record_date=rec_date,
                 updated_at=now,
+                user_id=user_id,
             )
             if not updated:
                 raise ValidationError(ERR_ITEM_NOT_FOUND)
@@ -425,47 +512,63 @@ class ItemsService:
             )
             return self._require_item(conn, item_id)
 
-    def delete_item(self, item_id: int) -> bool:
+    def delete_item(self, item_id: int, *, user_id: int | None = None) -> bool:
         """Kaydi, FTS satirini ve iliskili gorsel/kucuk resim dosyalarini siler."""
         with db_session(self._db_path) as conn:
-            deleted, file_path = self._items.delete(conn, item_id)
+            deleted, file_path = self._items.delete(conn, item_id, user_id=user_id)
             if not deleted:
                 return False
             delete_fts(conn, item_id)
             self._embeddings.delete_by_item_id(conn, item_id)
+        subdir = f"u_{int(user_id)}" if user_id is not None else None
         delete_item_files(
             file_path,
             uploads_dir=self._uploads_dir,
             thumbs_dir=self._thumbs_dir,
+            subdir=subdir,
         )
         return True
 
-    def delete_all_items(self) -> int:
-        """Tum kayitlari, FTS/vektor indekslerini ve gorsel dosyalarini kalici siler."""
+    def delete_all_items(self, *, user_id: int | None = None) -> int:
+        """Tum kayitlari (veya belirli kullanicinin kayitlarini) kalici siler."""
         with db_session(self._db_path) as conn:
-            row = conn.execute("SELECT COUNT(*) AS cnt FROM memory_items;").fetchone()
-            total = int(row["cnt"]) if row is not None else 0
-            file_rows = conn.execute(
-                "SELECT file_path FROM memory_items WHERE file_path IS NOT NULL;"
-            ).fetchall()
-            conn.execute("DELETE FROM memory_fts;")
-            conn.execute("DELETE FROM memory_items;")
-            conn.execute("DELETE FROM tags;")
+            if user_id is not None:
+                uid = int(user_id)
+                rows = conn.execute(
+                    "SELECT id, file_path FROM memory_items WHERE user_id = ?;",
+                    (uid,),
+                ).fetchall()
+                total = len(rows)
+                file_rows = [r for r in rows if r["file_path"] is not None]
+                for r in rows:
+                    delete_fts(conn, int(r["id"]))
+                conn.execute("DELETE FROM memory_items WHERE user_id = ?;", (uid,))
+            else:
+                row = conn.execute("SELECT COUNT(*) AS cnt FROM memory_items;").fetchone()
+                total = int(row["cnt"]) if row is not None else 0
+                file_rows = conn.execute(
+                    "SELECT file_path FROM memory_items WHERE file_path IS NOT NULL;"
+                ).fetchall()
+                conn.execute("DELETE FROM memory_fts;")
+                conn.execute("DELETE FROM memory_items;")
+                conn.execute("DELETE FROM tags;")
 
         # VACUUM islem disinda (autocommit) calistirilmalidir
         with db_session(self._db_path) as conn:
             conn.commit()
             conn.execute("VACUUM;")
 
+        subdir = f"u_{int(user_id)}" if user_id is not None else None
         for frow in file_rows:
             delete_item_files(
                 str(frow["file_path"]),
                 uploads_dir=self._uploads_dir,
                 thumbs_dir=self._thumbs_dir,
+                subdir=subdir,
             )
         return total
 
-    def get_storage_stats(self) -> dict[str, int | str]:
+    def get_storage_stats(self, *, user_id: int | None = None) -> dict[str, int | str]:
         """Yerel veritabani ve gorsel klasorlerinin disk kullanimini hesaplar."""
         db_file = Path(self._db_path)
         db_bytes = db_file.stat().st_size if db_file.exists() else 0
@@ -475,10 +578,17 @@ class ItemsService:
                 return 0
             return sum(p.stat().st_size for p in directory.iterdir() if p.is_file())
 
-        uploads_bytes = _dir_bytes(self._uploads_dir)
-        thumbs_bytes = _dir_bytes(self._thumbs_dir)
+        if user_id is not None:
+            sub = f"u_{int(user_id)}"
+            uploads_bytes = _dir_bytes(self._uploads_dir / sub)
+            thumbs_bytes = _dir_bytes(self._thumbs_dir / sub)
+            item_cnt = self.count_items(SearchFilters(user_id=user_id))
+        else:
+            uploads_bytes = _dir_bytes(self._uploads_dir)
+            thumbs_bytes = _dir_bytes(self._thumbs_dir)
+            item_cnt = self.count_items()
         return {
-            "item_count": self.count_items(),
+            "item_count": item_cnt,
             "db_bytes": db_bytes,
             "uploads_bytes": uploads_bytes,
             "thumbs_bytes": thumbs_bytes,
