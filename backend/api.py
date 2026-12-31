@@ -226,6 +226,46 @@ def _extract_bearer(authorization: str | None, query_token: str | None = None) -
 # ---------------------------------------------------------------------------
 
 
+def _seed_vercel_demo(auth_svc: AuthService, container: ServiceContainer) -> None:
+    """Vercel gecici ortaminda hizli deneme icin ornek demo hesabini olusturur."""
+    demo_email = "demo@dijitalhafiza.com"
+    demo_pass = os.getenv("DHD_DEMO_PASSWORD", "Dedektif2026!")
+    try:
+        session = auth_svc.register(
+            full_name="Dedektif Demo",
+            email=demo_email,
+            password=demo_pass,
+            password_confirm=demo_pass,
+            device_label="vercel-seed",
+        )
+    except ValidationError:
+        return
+
+    uid = session.user.id
+    container.items_service.add_note(
+        title="Selin'in önerdiği Moda kafesi",
+        content_text="Kadıköy Moda'da sakin, filtre kahvesi güzel ve prizli çalışma kafesi.",
+        user_note="Hafta sonu ders çalışmak için harika bir yer.",
+        tags=["kafe", "moda", "öneri"],
+        user_id=uid,
+    )
+    container.items_service.add_note(
+        title="Vize çalışma notu — Lineer Cebir",
+        content_text="Özdeğer ve özvektör hesabı: det(A - lambda*I) = 0 karakteristiği.",
+        user_note="Çarşamba 14:00 sınavı öncesi tekrar et.",
+        tags=["ders", "sınav", "matematik"],
+        user_id=uid,
+    )
+    container.items_service.add_link(
+        title="SQLite FTS5 resmi dokümantasyonu",
+        source_url="https://www.sqlite.org/fts5.html",
+        content_text="Tam metin arama (FTS5) sanal tablo yapılandırması ve BM25 sıralama.",
+        user_note="Hibrit arama motoru referans bağlantısı.",
+        tags=["sqlite", "arama", "teknoloji"],
+        user_id=uid,
+    )
+
+
 def create_app(
     *,
     db_path: Path | str = DB_PATH,
@@ -237,10 +277,12 @@ def create_app(
     serve_frontend: bool = True,
 ) -> FastAPI:
     """Web ve Android mobil istemcisi icin guvenli FastAPI uygulamasini olusturur."""
+    is_vercel = os.getenv("VERCEL") == "1"
+    default_ml = "0" if is_vercel else "1"
     if use_real_ocr is None:
-        use_real_ocr = os.getenv("DHD_USE_REAL_OCR", "1") == "1"
+        use_real_ocr = os.getenv("DHD_USE_REAL_OCR", default_ml) == "1"
     if use_real_embedder is None:
-        use_real_embedder = os.getenv("DHD_USE_REAL_EMBEDDING", "1") == "1"
+        use_real_embedder = os.getenv("DHD_USE_REAL_EMBEDDING", default_ml) == "1"
 
     container: ServiceContainer = build_container(
         db_path=db_path,
@@ -255,6 +297,8 @@ def create_app(
         uploads_dir=uploads_dir,
         thumbs_dir=thumbs_dir,
     )
+    if is_vercel:
+        _seed_vercel_demo(auth_svc, container)
 
     app = FastAPI(
         title="Dijital Hafıza Dedektifi API",
@@ -285,6 +329,7 @@ def create_app(
         allow_origin_regex=(
             r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+"
             r"|192\.168\.\d+\.\d+)(:\d+)?$"
+            r"|^https://[a-z0-9-]+\.vercel\.app$"
         ),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -325,6 +370,7 @@ def create_app(
             "version": "2.0.0",
             "mode": container.mode,
             "model_status": str(container.get_model_status().value),
+            "ephemeral_storage": is_vercel,
         }
 
     # ---------------- Kimlik Dogrulama ----------------

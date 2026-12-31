@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 from pathlib import Path
 
-# Temel dizinler
+# Temel dizinler (Vercel gibi salt-okunur ortamlarda gecici dizine duser)
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
-DATA_DIR: Path = PROJECT_ROOT / "data"
+_env_data_dir = os.getenv("DHD_DATA_DIR")
+if _env_data_dir:
+    DATA_DIR: Path = Path(_env_data_dir)
+elif os.getenv("VERCEL") == "1":
+    DATA_DIR = Path(tempfile.gettempdir()) / "dhd_data"
+else:
+    DATA_DIR = PROJECT_ROOT / "data"
 UPLOADS_DIR: Path = DATA_DIR / "uploads"
 THUMBS_DIR: Path = DATA_DIR / "thumbs"
 DB_PATH: Path = DATA_DIR / "memory.db"
-MODELS_CACHE_DIR: Path = PROJECT_ROOT / "models_cache"
+MODELS_CACHE_DIR: Path = (
+    Path(tempfile.gettempdir()) / "dhd_models_cache"
+    if os.getenv("VERCEL") == "1"
+    else PROJECT_ROOT / "models_cache"
+)
 
 # Yükleme ve görsel güvenlik sınırları
 ALLOWED_IMAGE_EXTENSIONS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp"})
