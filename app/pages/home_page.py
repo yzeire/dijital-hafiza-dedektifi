@@ -8,7 +8,7 @@ from datetime import date
 import streamlit as st
 
 from app.core.container import get_container
-from app.core.models import MemoryItem
+from app.core.models import MemoryItem, SearchFilters
 
 HOME_EXAMPLE_QUERIES: tuple[str, ...] = (
     "uygun fiyatlı kafe",
@@ -48,6 +48,8 @@ def _type_icon_symbol(item_type: str) -> str:
         return "🖼️"
     if item_type == "link":
         return "🔗"
+    if item_type == "drawing":
+        return "🎨"
     return "📝"
 
 
@@ -119,7 +121,8 @@ def _render_stats_html(counts: dict[str, int]) -> str:
     c_ss = counts.get("screenshot", 0)
     c_note = counts.get("note", 0)
     c_link = counts.get("link", 0)
-    total = c_ss + c_note + c_link
+    c_draw = counts.get("drawing", 0)
+    total = c_ss + c_note + c_link + c_draw
 
     circumference = 2 * 3.14159 * 44
     fill_ratio = min(1.0, total / max(1, total)) if total > 0 else 0.12
@@ -155,6 +158,10 @@ def _render_stats_html(counts: dict[str, int]) -> str:
         '<div class="dhd-stats-row">'
         "<span>🔗 Web Bağlantısı</span>"
         f'<span class="dhd-stats-num">{c_link}</span>'
+        "</div>"
+        '<div class="dhd-stats-row">'
+        "<span>🎨 Çizim</span>"
+        f'<span class="dhd-stats-num">{c_draw}</span>'
         "</div>"
         "</div>"
         "</div>"
@@ -270,9 +277,14 @@ def render_home_page() -> None:
     st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
     # Alt panel: Sol = Parsomen Defter (Son Eklenenler), Sag = Kayit Istatistikleri
-    counts = svc.count_by_type()
+    current_user = st.session_state.get("current_user")
+    user_id = current_user.id if current_user is not None else None
+    counts = svc.count_by_type(user_id=user_id)
     total_items = sum(counts.values())
-    recent_items = svc.list_items(limit=4)
+    recent_items = svc.list_items(
+        filters=SearchFilters(user_id=user_id) if user_id is not None else None,
+        limit=4,
+    )
 
     col_nb, col_st = st.columns([1.45, 1.0], gap="large")
     with col_nb:
@@ -287,17 +299,20 @@ def render_home_page() -> None:
                         "uygun fiyatlı ve sakin çalışma masaları var.",
                         user_note="Arkadaş önerisi, vize haftası gidilebilir.",
                         tags=["kafe", "öneri"],
+                        user_id=user_id,
                     )
                     svc.add_note(
                         "Vize çalışma notu — Lineer Cebir",
                         "Simetrik matrislerin özvektörleri birbirine diktir.",
                         tags=["ders", "not"],
+                        user_id=user_id,
                     )
                     svc.add_link(
                         "SQLite FTS5 resmi dokümantasyonu",
                         "https://www.sqlite.org/fts5.html",
                         content_text="Tam metin arama ve BM25 sıralama referansı.",
                         tags=["sqlite", "arama"],
+                        user_id=user_id,
                     )
                 st.rerun()
         else:

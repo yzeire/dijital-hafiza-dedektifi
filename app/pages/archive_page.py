@@ -162,14 +162,20 @@ def _render_edit_panel(svc: ItemsService, item: MemoryItem, ocr_res: OcrResult |
             st.rerun()
 
 
+def _current_user_id() -> int | None:
+    user = st.session_state.get("current_user")
+    return user.id if user is not None else None
+
+
 @st.fragment
 def _render_export_controls(total_count: int) -> None:
     """Disa aktarma dosyalarini yalnizca kullanici istediginde (tembel) uretir."""
+    uid = _current_user_id()
     c_json, c_zip = st.columns(2)
     with c_json:
         st.download_button(
             f"JSON Olarak Dışa Aktar ({total_count} kayıt)",
-            data=lambda: export_archive_json(DB_PATH).encode("utf-8"),
+            data=lambda: export_archive_json(DB_PATH, user_id=uid).encode("utf-8"),
             file_name=default_export_filename("json"),
             mime="application/json",
             width="stretch",
@@ -179,7 +185,9 @@ def _render_export_controls(total_count: int) -> None:
     with c_zip:
         st.download_button(
             "Görsellerle ZIP Dışa Aktar",
-            data=lambda: export_archive_zip_bytes(db_path=DB_PATH, uploads_dir=UPLOADS_DIR),
+            data=lambda: export_archive_zip_bytes(
+                db_path=DB_PATH, uploads_dir=UPLOADS_DIR, user_id=uid
+            ),
             file_name=default_export_filename("zip"),
             mime="application/zip",
             width="stretch",
@@ -190,7 +198,8 @@ def _render_export_controls(total_count: int) -> None:
 
 def _render_privacy_and_export_section(svc: ItemsService, mode: str) -> None:
     st.divider()
-    stats = svc.get_storage_stats()
+    uid = _current_user_id()
+    stats = svc.get_storage_stats(user_id=uid)
     total_count = int(stats["item_count"])
 
     st.markdown(
@@ -244,7 +253,7 @@ def _render_privacy_and_export_section(svc: ItemsService, mode: str) -> None:
         key="btn_delete_all",
     ):
         with st.status("Tüm veriler kalıcı olarak siliniyor...", expanded=True) as status:
-            deleted_n = svc.delete_all_items()
+            deleted_n = svc.delete_all_items(user_id=uid)
             status.update(
                 label=f"{deleted_n} kayıt ve ilişkili dosyalar kalıcı olarak silindi.",
                 state="complete",
@@ -271,7 +280,8 @@ def render_archive_page() -> None:
     privacy_notice(compact=False)
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
-    tag_counts = svc.list_tag_counts()
+    uid = _current_user_id()
+    tag_counts = svc.list_tag_counts(user_id=uid)
     tag_options = ["Tümü"] + [f"{name} ({cnt})" for name, cnt in tag_counts]
     tag_lookup = {f"{name} ({cnt})": name for name, cnt in tag_counts}
 
@@ -281,21 +291,22 @@ def render_archive_page() -> None:
     with f_col2:
         type_choices = st.multiselect(
             "İçerik Türü",
-            options=["screenshot", "note", "link"],
-            default=["screenshot", "note", "link"],
+            options=["screenshot", "note", "link", "drawing"],
+            default=["screenshot", "note", "link", "drawing"],
             format_func=lambda t: {
                 "screenshot": "Ekran Görüntüsü",
                 "note": "Kısa Not",
                 "link": "Web Bağlantısı",
+                "drawing": "Çizim",
             }[t],
             key="arch_types",
         )
 
     safe_types: tuple[ItemType, ...] = tuple(
-        t for t in type_choices if t in ("screenshot", "note", "link")
+        t for t in type_choices if t in ("screenshot", "note", "link", "drawing")
     )
     selected_tags = (tag_lookup[selected_tag_label],) if selected_tag_label in tag_lookup else ()
-    active_filters = SearchFilters(types=safe_types, tags=selected_tags)
+    active_filters = SearchFilters(types=safe_types, tags=selected_tags, user_id=uid)
     total_filtered = svc.count_items(filters=active_filters) if safe_types else 0
     total_pages = max(1, (total_filtered + ARCHIVE_PAGE_SIZE - 1) // ARCHIVE_PAGE_SIZE)
     current_page = max(1, min(int(st.session_state.get("arch_page_num", 1)), total_pages))
@@ -473,7 +484,7 @@ def render_archive_page() -> None:
                             width="stretch",
                             key=f"btn_yes_del_{selected.id}",
                         ):
-                            svc.delete_item(int(selected.id or 0))
+                            svc.delete_item(int(selected.id or 0), user_id=uid)
                             st.session_state.pop("arch_confirm_delete_id", None)
                             st.session_state.pop("arch_selected_id", None)
                             st.session_state["arch_flash_msg"] = MSG_ITEM_DELETED

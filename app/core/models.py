@@ -5,7 +5,50 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-ItemType = Literal["screenshot", "note", "link"]
+ItemType = Literal["screenshot", "note", "link", "drawing"]
+ThemeMode = Literal["dark", "light", "system"]
+BackgroundType = Literal["default", "preset", "solid", "gradient", "custom"]
+
+
+@dataclass(frozen=True)
+class UserPreferences:
+    """Kullanicinin hesabina kayitli tema ve arka plan tercihleri."""
+
+    theme_mode: ThemeMode = "dark"
+    bg_type: BackgroundType = "default"
+    bg_value: str = ""
+
+
+@dataclass(frozen=True)
+class UserProfile:
+    """Kimligi dogrulanmis kullanici profili (parola hash'i icermez)."""
+
+    id: int
+    full_name: str
+    email: str
+    theme_mode: ThemeMode = "dark"
+    bg_type: BackgroundType = "default"
+    bg_value: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+
+    @property
+    def preferences(self) -> UserPreferences:
+        """Kullanicinin gorunum tercihlerini dondurur."""
+        return UserPreferences(
+            theme_mode=self.theme_mode,
+            bg_type=self.bg_type,
+            bg_value=self.bg_value,
+        )
+
+
+@dataclass(frozen=True)
+class AuthSession:
+    """Basarili giris/kayit sonrasi donen oturum bilgisi."""
+
+    token: str
+    user: UserProfile
+    expires_at: str
 
 
 @dataclass(frozen=True)
@@ -23,6 +66,7 @@ class MemoryItem:
     created_at: str = ""
     updated_at: str = ""
     tags: tuple[str, ...] = field(default_factory=tuple)
+    user_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -40,12 +84,13 @@ class OcrResult:
 
 @dataclass(frozen=True)
 class SearchFilters:
-    """Arama sorgusuna uygulanan tarih, tur ve etiket filtreleri."""
+    """Arama sorgusuna uygulanan tarih, tur, etiket ve kullanici filtreleri."""
 
     date_from: str | None = None
     date_to: str | None = None
     types: tuple[ItemType, ...] = ()
     tags: tuple[str, ...] = ()
+    user_id: int | None = None
 
 
 @dataclass(frozen=True)

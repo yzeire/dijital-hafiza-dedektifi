@@ -17,6 +17,9 @@ def _build_filter_sql(filters: SearchFilters | None) -> tuple[str, list[Any]]:
     join_sql = ""
 
     if filters is not None:
+        if filters.user_id is not None:
+            clauses.append("m.user_id = ?")
+            params.append(int(filters.user_id))
         if filters.date_from:
             clauses.append("m.record_date >= ?")
             params.append(filters.date_from)
@@ -43,6 +46,7 @@ def _build_filter_sql(filters: SearchFilters | None) -> tuple[str, list[Any]]:
 
 def _row_to_item(row: sqlite3.Row, tags: tuple[str, ...] = ()) -> MemoryItem:
     item_type: ItemType = row["item_type"]  # type: ignore[assignment]
+    raw_uid = row["user_id"] if "user_id" in row.keys() else None
     return MemoryItem(
         id=int(row["id"]),
         item_type=item_type,
@@ -55,6 +59,7 @@ def _row_to_item(row: sqlite3.Row, tags: tuple[str, ...] = ()) -> MemoryItem:
         created_at=str(row["created_at"]),
         updated_at=str(row["updated_at"]),
         tags=tags,
+        user_id=int(raw_uid) if raw_uid is not None else None,
     )
 
 
@@ -76,17 +81,19 @@ class ItemRepository:
         user_note: str,
         record_date: str,
         created_at: str,
+        user_id: int | None = None,
     ) -> int:
         """Yeni kayit ekler ve olusan item_id'yi dondurur."""
         cur = conn.execute(
             """
             INSERT INTO memory_items (
-                item_type, title, content_text, source_url, file_path,
+                user_id, item_type, title, content_text, source_url, file_path,
                 user_note, record_date, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
             (
+                int(user_id) if user_id is not None else None,
                 item_type,
                 title,
                 content_text,
@@ -100,12 +107,24 @@ class ItemRepository:
         )
         return int(cur.lastrowid)
 
-    def get(self, conn: sqlite3.Connection, item_id: int) -> MemoryItem | None:
+    def get(
+        self,
+        conn: sqlite3.Connection,
+        item_id: int,
+        *,
+        user_id: int | None = None,
+    ) -> MemoryItem | None:
         """Verilen ID'ye sahip kaydi etiketleriyle birlikte dondurur."""
-        row = conn.execute(
-            "SELECT * FROM memory_items WHERE id = ?;",
-            (item_id,),
-        ).fetchone()
+        if user_id is not None:
+            row = conn.execute(
+                "SELECT * FROM memory_items WHERE id = ? AND user_id = ?;",
+                (item_id, int(user_id)),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM memory_items WHERE id = ?;",
+                (item_id,),
+            ).fetchone()
         if row is None:
             return None
         tags_map = self._tag_repo.get_tags_for_items(conn, [item_id])
@@ -155,12 +174,28 @@ class ItemRepository:
         ).fetchone()
         return int(row["cnt"]) if row is not None else 0
 
-    def count_by_type(self, conn: sqlite3.Connection) -> dict[str, int]:
+    def count_by_type(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        user_id: int | None = None,
+    ) -> dict[str, int]:
         """Tum icerik turleri icin kayit sayilarini tek GROUP BY sorgusunda dondurur."""
-        rows = conn.execute(
-            "SELECT item_type, COUNT(*) AS cnt FROM memory_items GROUP BY item_type;"
-        ).fetchall()
-        counts = {"screenshot": 0, "note": 0, "link": 0}
+        if user_id is not None:
+            rows = conn.execute(
+                """
+                SELECT item_type, COUNT(*) AS cnt
+                FROM memory_items
+                WHERE user_id = ?
+                GROUP BY item_type;
+                """,
+                (int(user_id),),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT item_type, COUNT(*) AS cnt FROM memory_items GROUP BY item_type;"
+            ).fetchall()
+        counts = {"screenshot": 0, "note": 0, "link": 0, "drawing": 0}
         for row in rows:
             counts[str(row["item_type"])] = int(row["cnt"])
         return counts
@@ -211,27 +246,57 @@ class ItemRepository:
         user_note: str,
         record_date: str,
         updated_at: str,
+        user_id: int | None = None,
     ) -> bool:
         """Kaydin duzenlenebilir alanlarini gunceller."""
-        cur = conn.execute(
-            """
-            UPDATE memory_items
-            SET title = ?, content_text = ?, user_note = ?,
-                record_date = ?, updated_at = ?
-            WHERE id = ?;
-            """,
-            (title, content_text, user_note, record_date, updated_at, item_id),
-        )
+        if user_id is not None:
+            cur = conn.execute(
+                """
+                UPDATE memory_items
+                SET title = ?, content_text = ?, user_note = ?,
+                    record_date = ?, updated_at = ?
+                WHERE id = ? AND user_id = ?;
+                """,
+                (title, content_text, user_note, record_date, updated_at, item_id, int(user_id)),
+            )
+        else:
+            cur = conn.execute(
+                """
+                UPDATE memory_items
+                SET title = ?, content_text = ?, user_note = ?,
+                    record_date = ?, updated_at = ?
+                WHERE id = ?;
+                """,
+                (title, content_text, user_note, record_date, updated_at, item_id),
+            )
         return cur.rowcount > 0
 
-    def delete(self, conn: sqlite3.Connection, item_id: int) -> tuple[bool, str | None]:
+    def delete(
+        self,
+        conn: sqlite3.Connection,
+        item_id: int,
+        *,
+        user_id: int | None = None,
+    ) -> tuple[bool, str | None]:
         """Kaydi siler; (silindi_mi, varsa_eski_file_path) ciftini dondurur."""
-        row = conn.execute(
-            "SELECT file_path FROM memory_items WHERE id = ?;",
-            (item_id,),
-        ).fetchone()
+        if user_id is not None:
+            row = conn.execute(
+                "SELECT file_path FROM memory_items WHERE id = ? AND user_id = ?;",
+                (item_id, int(user_id)),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT file_path FROM memory_items WHERE id = ?;",
+                (item_id,),
+            ).fetchone()
         if row is None:
             return False, None
         file_path = str(row["file_path"]) if row["file_path"] is not None else None
-        conn.execute("DELETE FROM memory_items WHERE id = ?;", (item_id,))
+        if user_id is not None:
+            conn.execute(
+                "DELETE FROM memory_items WHERE id = ? AND user_id = ?;",
+                (item_id, int(user_id)),
+            )
+        else:
+            conn.execute("DELETE FROM memory_items WHERE id = ?;", (item_id,))
         return True, file_path

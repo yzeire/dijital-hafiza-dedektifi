@@ -18,8 +18,8 @@ def test_migrations_create_schema_and_are_idempotent(tmp_path: Path) -> None:
     db_file = tmp_path / "test.db"
     v1 = run_migrations(db_file)
     v2 = run_migrations(db_file)
-    assert v1 == 1
-    assert v2 == 1
+    assert v1 == 2
+    assert v2 == 2
 
     with db_session(db_file) as conn:
         rows = conn.execute(
@@ -27,6 +27,8 @@ def test_migrations_create_schema_and_are_idempotent(tmp_path: Path) -> None:
         ).fetchall()
         names = {str(row["name"]) for row in rows}
         assert {
+            "users",
+            "auth_sessions",
             "memory_items",
             "ocr_extractions",
             "item_embeddings",
@@ -34,6 +36,7 @@ def test_migrations_create_schema_and_are_idempotent(tmp_path: Path) -> None:
             "item_tags",
             "memory_fts",
             "idx_items_type_date",
+            "idx_items_user_date",
             "idx_item_tags_tag",
         }.issubset(names)
 

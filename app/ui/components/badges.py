@@ -11,6 +11,7 @@ _TYPE_META: dict[ItemType, tuple[str, str]] = {
     "screenshot": ("🖼️ Ekran Görüntüsü", "dhd-badge--primary"),
     "note": ("📝 Kısa Not", "dhd-badge--secondary"),
     "link": ("🔗 Web Bağlantısı", "dhd-badge--accent"),
+    "drawing": ("🎨 Çizim", "dhd-badge--warning"),
 }
 
 

@@ -15,5 +15,16 @@ models_cache/
 .cache/
 .DS_Store
 exports/
+# Mobil / Android derleme ciktilari (APK GitHub Releases uzerinden dagitilir):
+mobile/node_modules/
+mobile/dist/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
 # Yalnızca sentetik test verisi izinli:
 !tests/fixtures/

@@ -106,17 +106,20 @@ def save_image(
     filename: str = "",
     uploads_dir: Path = UPLOADS_DIR,
     thumbs_dir: Path = THUMBS_DIR,
+    subdir: str | None = None,
 ) -> tuple[str, str]:
     """Dogrulanmis gorseli UUID adiyla, EXIF temizlenmis ve 320px kucuk resimle kaydeder."""
     fmt = validate_image(data, filename=filename)
     ext = _FORMAT_TO_EXT[fmt]
     file_name = f"{uuid.uuid4().hex}.{ext}"
 
-    ensure_private_dir(uploads_dir)
-    ensure_private_dir(thumbs_dir)
+    target_uploads = uploads_dir / subdir if subdir else uploads_dir
+    target_thumbs = thumbs_dir / subdir if subdir else thumbs_dir
+    ensure_private_dir(target_uploads)
+    ensure_private_dir(target_thumbs)
 
-    upload_path = safe_path(uploads_dir, file_name)
-    thumb_path = safe_path(thumbs_dir, file_name)
+    upload_path = safe_path(target_uploads, file_name)
+    thumb_path = safe_path(target_thumbs, file_name)
 
     with Image.open(BytesIO(data)) as img:
         clean_img = _strip_exif_and_orient(img, fmt)
@@ -134,6 +137,7 @@ def delete_item_files(
     *,
     uploads_dir: Path = UPLOADS_DIR,
     thumbs_dir: Path = THUMBS_DIR,
+    subdir: str | None = None,
 ) -> None:
     """Kayda ait gorsel ve kucuk resmi guvenli sekilde diskten siler."""
     if not file_path:
@@ -141,7 +145,12 @@ def delete_item_files(
     name = Path(file_path).name
     if not name:
         return
-    for directory in (uploads_dir, thumbs_dir):
+    dirs = [uploads_dir, thumbs_dir]
+    if subdir:
+        dirs.extend([uploads_dir / subdir, thumbs_dir / subdir])
+    for directory in dirs:
+        if not directory.exists():
+            continue
         try:
             target = safe_path(directory, name)
             target.unlink(missing_ok=True)
